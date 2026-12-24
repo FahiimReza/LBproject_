@@ -10,7 +10,16 @@ from trade_taxonomy import WAGE_PRIORS
 from train_step06_fraud_guardrail import score_listings_for_guardrail
 
 _FRAUD_PATH = settings.ckpt_dir / "lgbm_fraud_guardrail.joblib"
-FRAUD_ART: Any = joblib.load(_FRAUD_PATH) if _FRAUD_PATH.exists() else None
+def _safe_load_fraud() -> Any:
+    if not _FRAUD_PATH.exists():
+        return None
+    try:
+        return joblib.load(_FRAUD_PATH)
+    except Exception:
+        return None
+
+
+FRAUD_ART: Any = _safe_load_fraud()
 
 # Safe English & Bengali scam/payment-intent checks (avoiding \b around Bengali combining marks)
 _ADVANCE_FEE_EN_RE = re.compile(

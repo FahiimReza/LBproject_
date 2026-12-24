@@ -6,7 +6,16 @@ from app.config import settings
 from step08_skill_gap_recommender import extract_subskills, recommend_skill_gaps
 
 _SKILL_PATH = settings.ckpt_dir / "skill_gap_recommender.joblib"
-SKILL_ART: Any = joblib.load(_SKILL_PATH) if _SKILL_PATH.exists() else None
+def _safe_load_skill() -> Any:
+    if not _SKILL_PATH.exists():
+        return None
+    try:
+        return joblib.load(_SKILL_PATH)
+    except Exception:
+        return None
+
+
+SKILL_ART: Any = _safe_load_skill()
 
 
 def get_missing_skills(

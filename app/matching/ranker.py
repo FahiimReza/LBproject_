@@ -7,7 +7,16 @@ import pandas as pd
 from app.config import settings
 
 _RANK_PATH = settings.ckpt_dir / "gbdt_dual_objective_ranker.joblib"
-RANK_ART: Any = joblib.load(_RANK_PATH) if _RANK_PATH.exists() else None
+def _safe_load_ranker() -> Any:
+    if not _RANK_PATH.exists():
+        return None
+    try:
+        return joblib.load(_RANK_PATH)
+    except Exception:
+        return None
+
+
+RANK_ART: Any = _safe_load_ranker()
 
 
 def bayesian_beta_reliability(completion_rate: float, completed_jobs: int) -> Tuple[float, str]:
