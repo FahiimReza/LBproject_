@@ -111,7 +111,7 @@ Heavy datasets and large neural weights are excluded from Git blobs so clones st
 
 ### Download Model Checkpoints (Google Drive)
 Download **`whisper-banspeech-dhaka-slang-final/`** (~922 MB) and **`banglishbert_trade/`** (~422 MB) from:
-**[LABOR-HUB Model Checkpoints (Google Drive)](https://drive.google.com/drive/folders/1hf0jAxRsr2JDW-1XxtsTCmHlNZLyTpAt?usp=drive_link)**
+**[LABOR-HUB Model Checkpoints (Google Drive)](https://drive.google.com/drive/folders/1puMU5tNV7TCGvQQzQBKJkHRHn7k7wW3g?usp=sharing)**
 
 Place them directly inside `checkpoints/` so your layout matches:
 
