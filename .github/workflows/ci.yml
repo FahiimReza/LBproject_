@@ -17,12 +17,12 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt
       - name: Lint (ruff)
-        run: ruff check app tests
+        run: ruff check app tests scripts
       - name: Type check (mypy)
         run: mypy app/
       - name: Tests (pytest)
         env:
           LOG_TRADE_EDGE_CASES: "0"
-        run: pytest -v
+        run: pytest -v --tb=short
