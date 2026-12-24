@@ -1,0 +1,17 @@
+{
+  "name": "LABOR-HUB ঢাকা",
+  "short_name": "LABOR-HUB",
+  "description": "ঢাকার দক্ষ কর্মী খুঁজুন ও কাজ নিন — ভয়েস-ফার্স্ট জব ম্যাচিং",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f766e",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%230f766e'/%3E%3Ctext x='50%25' y='56%25' dominant-baseline='middle' text-anchor='middle' font-size='96' fill='white' font-family='sans-serif'%3EL%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

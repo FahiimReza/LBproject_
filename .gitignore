@@ -1,0 +1,33 @@
+# Virtual environments & caches
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets, local databases & logs
+.env
+*.db
+labor_hub.db
+logs/
+_archive/
+benchmark_history.jsonl
+
+# Large datasets & model weights (hosted outside Git)
+*.csv
+*.csv.gz
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.wav
+*.mp3
+checkpoints/whisper-banspeech-dhaka-slang-final/
+checkpoints/banglishbert_trade/
+checkpoints/local_llm/*.safetensors
+checkpoints/local_llm/.cache/
+
+# Keep small runtime metadata & calibrated TF-IDF+NB artifacts for instant run:
+!checkpoints/tfidf_nb_trade/labels.json

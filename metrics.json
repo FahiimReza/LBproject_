@@ -1,0 +1,131 @@
+{
+  "generated_at": "2026-12-24T03:29:25.598118+00:00",
+  "git_sha": "1080e286bbc53e29ecb03928f165482276c2b5ad",
+  "dataset_sha256": "046f2848436c4e2e4f76e424875ace7bb3cbcfc5b73714eb4b3e22e65921c01f",
+  "seed": 42,
+  "split_strategy": "StratifiedGroupKFold(n_splits=10, fold0=test, fold1=val, folds2..9=train)",
+  "group_leakage_checked": true,
+  "classifier": {
+    "model": "tfidf_word12_char35_multinomial_nb_11class",
+    "classes": [
+      "plumbing",
+      "electrical",
+      "masonry",
+      "carpentry",
+      "painting",
+      "general_labor",
+      "appliance_repair",
+      "welding_metalwork",
+      "cleaning_sanitation",
+      "moving_shifting",
+      "unclear"
+    ],
+    "best_alpha": 1.0,
+    "val_alpha_macro_f1": {
+      "0.1": 0.7864,
+      "0.3": 0.7933,
+      "0.5": 0.7962,
+      "1.0": 0.7981
+    },
+    "val_macro_f1": 0.7981,
+    "test_macro_f1": 0.7931,
+    "calibration_temperature": 2.458591,
+    "calibration": {
+      "brier_before": 0.3409,
+      "brier_after": 0.3012,
+      "ece_before": 0.1291,
+      "ece_after": 0.0404
+    },
+    "per_lang_macro_f1": {
+      "bn": 0.5792,
+      "en": 0.7903,
+      "rom": 0.8482
+    },
+    "hard_negative_accuracy": 0.72,
+    "hard_negative_test_count": 3200,
+    "per_class_f1": {
+      "plumbing": 0.7663,
+      "electrical": 0.839,
+      "masonry": 0.6869,
+      "carpentry": 0.8653,
+      "painting": 0.8124,
+      "general_labor": 0.6129,
+      "appliance_repair": 0.732,
+      "welding_metalwork": 0.8643,
+      "cleaning_sanitation": 0.7781,
+      "moving_shifting": 0.8094,
+      "unclear": 0.9574
+    },
+    "n_train": 80064,
+    "n_val": 10125,
+    "n_test": 9926,
+    "note": "Includes real OOD/unclear class. Synthetic + OOD template-grouped holdout."
+  },
+  "adversarial_suite": {
+    "total_cases": 41,
+    "before": {
+      "passed": 28,
+      "failed": 13,
+      "pass_rate": 0.6829,
+      "by_category": {
+        "cat1_ambiguous_non_job": "1/7",
+        "cat2_negation_exclusion": "5/5",
+        "cat3_typos_code_switching": "5/5",
+        "cat4_multi_trade": "0/4",
+        "cat5_payment_vs_fraud": "7/7",
+        "cat6_wage_extremes_parsing": "6/9",
+        "cat7_unicode_length_bounds": "4/4"
+      }
+    },
+    "after": {
+      "passed": 38,
+      "failed": 3,
+      "pass_rate": 0.9268,
+      "by_category": {
+        "cat1_ambiguous_non_job": "7/7",
+        "cat2_negation_exclusion": "5/5",
+        "cat3_typos_code_switching": "4/5",
+        "cat4_multi_trade": "2/4",
+        "cat5_payment_vs_fraud": "7/7",
+        "cat6_wage_extremes_parsing": "9/9",
+        "cat7_unicode_length_bounds": "4/4"
+      }
+    }
+  },
+  "guardrail": {
+    "status": "rule_plus_synthetic_lgbm_pending_phase4",
+    "note": "Previous AUC 1.0 was circular against synthetic rules; withheld until real scam eval exists."
+  },
+  "ranker": {
+    "status": "formula_proxy_pending_phase4",
+    "note": "Current GBDT trained on synthetic formula; real accept/complete logs pending."
+  },
+  "reliability": {
+    "method": "bayesian_beta_wilson",
+    "note": "HMM checkpoint absent; using smoothed Beta posterior reliability score."
+  },
+  "ablation": {
+    "n_records": 8,
+    "trade_ablation": {
+      "rules_only_macro_f1": 0.6667,
+      "nb_calibrated_macro_f1": 0.35,
+      "banglishbert_macro_f1": 0.6296,
+      "hybrid_blend_macro_f1": 0.6296
+    },
+    "promotion_gate_blend_vs_rules": {
+      "metric": "macro_f1",
+      "candidate_score": 0.6296,
+      "baseline_score": 0.6667,
+      "delta": -0.0371,
+      "higher_is_better": true,
+      "min_delta": 0.0,
+      "promoted": false,
+      "reason": "failed_to_beat_baseline"
+    },
+    "whisper_ablation": {
+      "status": "pending_real_audio_manifest",
+      "baseline_wer": null,
+      "fine_tuned_wer": null
+    }
+  }
+}

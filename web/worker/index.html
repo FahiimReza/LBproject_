@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>LABOR-HUB — কর্মীর অফার</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc; --card: #fff; --text: #0f172a; --muted: #475569;
+      --brand: #0f766e; --danger: #b91c1c; --ok: #15803d; --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Noto Sans Bengali", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+    header { background: var(--brand); color: #fff; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header a { color: #ecfdf5; text-decoration: none; font-weight: 600; }
+    main { max-width: 600px; margin: 0 auto; padding: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+    label { display: block; font-weight: 600; margin-bottom: 4px; }
+    input { width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 1rem; margin-bottom: 10px; font-family: inherit; }
+    .btn { min-height: 46px; padding: 10px 16px; border: none; border-radius: 10px; font-family: inherit; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--brand); color: #fff; width: 100%; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .row { display: flex; gap: 10px; margin-top: 10px; }
+    .row .btn { flex: 1; }
+    .offer { border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none; }
+    :focus-visible { outline: 3px solid #14b8a6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>কর্মী পোর্টাল</h1>
+    <a href="/">নিয়োগকারী</a>
+  </header>
+  <main>
+    <section class="card" aria-labelledby="login-title">
+      <h2 id="login-title" style="margin-top:0;font-size:1.1rem">ফোন নম্বর দিয়ে লগইন</h2>
+      <label for="workerId">কর্মী আইডি</label>
+      <input id="workerId" value="w_demo_1" placeholder="w_demo_1">
+      <label for="phone">ফোন নম্বর</label>
+      <input id="phone" value="+8801700000002" placeholder="+88017...">
+      <button id="otpReqBtn" type="button" class="btn btn-primary">OTP পাঠান</button>
+      <div id="otpBox" class="hidden" style="margin-top:12px">
+        <label for="otpInput">OTP কোড</label>
+        <input id="otpInput" placeholder="6 সংখ্যার কোড">
+        <button id="otpVerifyBtn" type="button" class="btn btn-primary">যাচাই করুন</button>
+      </div>
+      <p id="workerStatus" class="muted" role="status" aria-live="polite" style="margin-bottom:0"></p>
+    </section>
+
+    <section id="dashCard" class="card hidden">
+      <h2 style="margin-top:0;font-size:1.1rem">আয়ের সারসংক্ষেপ</h2>
+      <p id="earningsTxt" style="margin:6px 0;font-weight:700">মোট আয়: 0 টাকা</p>
+      <button id="loadOffersBtn" type="button" class="btn btn-primary" style="margin-top:8px">অফার রিফ্রেশ করুন</button>
+      <h3 style="margin-bottom:6px">কাজের অফারসমূহ</h3>
+      <div id="offersList"></div>
+      <h3 style="margin-bottom:6px">দক্ষতা বৃদ্ধির পরামর্শ</h3>
+      <div id="tipsList" class="muted"></div>
+    </section>
+  </main>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let accessToken = null;
+    let activeWorkerId = null;
+
+    function setMsg(msg) { $("workerStatus").textContent = msg; }
+
+    $("otpReqBtn").addEventListener("click", async () => {
+      const btn = $("otpReqBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/v1/auth/request-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: $("phone").value.trim(), role: "worker", user_id: $("workerId").value.trim() }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "OTP failed");
+        $("otpBox").classList.remove("hidden");
+        if (d.dev_otp) $("otpInput").value = d.dev_otp;
+        setMsg("OTP পাঠানো হয়েছে।");
+      } catch (err) {
+        setMsg("ত্রুটি: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("otpVerifyBtn").addEventListener("click", async () => {
+      const btn = $("otpVerifyBtn");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/v1/auth/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone: $("phone").value.trim(), otp: $("otpInput").value.trim() }),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Verify failed");
+        accessToken = d.access_token;
+        activeWorkerId = d.user_id;
+        $("dashCard").classList.remove("hidden");
+        setMsg(`লগইন সফল: ${activeWorkerId}`);
+        await loadOffers();
+      } catch (err) {
+        setMsg("ত্রুটি: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function loadOffers() {
+      if (!activeWorkerId) return;
+      const res = await fetch(`/api/v1/workers/${encodeURIComponent(activeWorkerId)}/offers`);
+      if (!res.ok) {
+        setMsg("অফার পাওয়া যায়নি। কর্মী নিবন্ধিত কিনা দেখুন।");
+        return;
+      }
+      const d = await res.json();
+      $("earningsTxt").textContent = `মোট আয়: ${d.earnings_summary.total_bdt} টাকা (${d.earnings_summary.completed_jobs}টি কাজ সম্পন্ন)`;
+
+      const list = $("offersList");
+      list.innerHTML = "";
+      if (!d.offers.length) {
+        list.textContent = "এখনো কোনো নতুন অফার নেই।";
+      }
+      d.offers.forEach((o) => {
+        const div = document.createElement("div");
+        div.className = "offer";
+        const title = document.createElement("div");
+        title.style.fontWeight = "700";
+        title.textContent = `${o.predicted_trade} · ${o.offered_wage} টাকা`;
+        const desc = document.createElement("div");
+        desc.className = "muted";
+        desc.textContent = `${o.raw_text} (অবস্থা: ${o.offer_status})`;
+        div.appendChild(title);
+        div.appendChild(desc);
+
+        if (o.offer_status === "offered") {
+          const row = document.createElement("div");
+          row.className = "row";
+          const acc = document.createElement("button");
+          acc.type = "button";
+          acc.className = "btn btn-ok";
+          acc.textContent = "গ্রহণ করুন";
+          const dec = document.createElement("button");
+          dec.type = "button";
+          dec.className = "btn btn-danger";
+          dec.textContent = "প্রত্যাখ্যান";
+
+          acc.onclick = async () => {
+            acc.disabled = true; dec.disabled = true;
+            const r = await fetch("/api/v1/accept_job", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+              body: JSON.stringify({ job_id: o.job_id, worker_id: activeWorkerId }),
+            });
+            const body = await r.json();
+            setMsg(r.ok ? "কাজ গ্রহণ করা হয়েছে!" : (body.detail || "গ্রহণ করা যায়নি"));
+            await loadOffers();
+          };
+          dec.onclick = async () => {
+            acc.disabled = true; dec.disabled = true;
+            await fetch(`/api/v1/workers/${encodeURIComponent(activeWorkerId)}/offers/${encodeURIComponent(o.job_id)}/decline`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            setMsg("অফার প্রত্যাখ্যান করা হয়েছে।");
+            await loadOffers();
+          };
+          row.appendChild(acc);
+          row.appendChild(dec);
+          div.appendChild(row);
+        }
+        list.appendChild(div);
+      });
+
+      const tips = $("tipsList");
+      tips.innerHTML = "";
+      if (!d.skill_gap_tips.length) {
+        tips.textContent = "কোনো নতুন দক্ষতার পরামর্শ নেই।";
+      } else {
+        d.skill_gap_tips.forEach((t) => {
+          const p = document.createElement("p");
+          p.style.margin = "4px 0";
+          p.textContent = `• ${t.tip}`;
+          tips.appendChild(p);
+        });
+      }
+    }
+
+    $("loadOffersBtn").addEventListener("click", loadOffers);
+  </script>
+</body>
+</html>

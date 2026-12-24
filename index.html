@@ -1,0 +1,1855 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LABOR-HUB // ASTRA-STYLE ML TELEMETRY GRAPH</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{
+  --bg:#020203;
+  --panel:#070709;
+  --panel-2:#0c0c10;
+  --ink:#f1ebde;
+  --muted:#8e887d;
+  --line:#262118;
+  --line-bright:#4d4028;
+  --gold:#e0a946;
+  --gold-bright:#ffd37a;
+  --gold-dim:rgba(var(--acc-rgb),.18);
+  --glow-sm:0 0 12px rgba(var(--acc-rgb),.24);
+  --glow-md:0 0 24px rgba(var(--acc-rgb),.36), 0 0 8px rgba(var(--acc2-rgb),.22);
+  --glow-lg:0 0 36px rgba(var(--acc-rgb),.48), inset 0 0 18px rgba(var(--acc-rgb),.14);
+  --good:#42d392;
+  --warn:#f0b243;
+  --bad:#f25f5c;
+  --mono:"JetBrains Mono","Fira Code",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Noto Sans Bengali","Hind Siliguri","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  --display:"Space Grotesk","Sora","Noto Sans Bengali",system-ui,sans-serif;
+  --acc-rgb:224,169,70;
+  --acc2-rgb:255,211,122;
+  --wire:#332a1b;
+  --bus:#3a2f1d;
+}
+html[data-theme="cyan"]{--gold:#2bc4e4;--gold-bright:#8ef0ff;--acc-rgb:43,196,228;--acc2-rgb:142,240,255;--line:#11262c;--line-bright:#1d4b58;--wire:#173843;--bus:#1d4552;--muted:#7f9097;--ink:#e6f6fa}
+html[data-theme="violet"]{--gold:#a07bff;--gold-bright:#d2bfff;--acc-rgb:160,123,255;--acc2-rgb:210,191,255;--line:#1c1830;--line-bright:#3a3060;--wire:#2a2347;--bus:#352c5a;--muted:#8d889c;--ink:#efeaff}
+html[data-theme="crimson"]{--gold:#ff5d73;--gold-bright:#ffa0ad;--acc-rgb:255,93,115;--acc2-rgb:255,160,173;--line:#2a1318;--line-bright:#5a2530;--wire:#40202a;--bus:#4d2530;--muted:#9a8588;--ink:#fbeaec}
+/* scam alert: overrides whatever theme is active */
+html.threat{--gold:#f25f5c;--gold-bright:#ff9b97;--acc-rgb:242,95,92;--acc2-rgb:255,155,151;--line-bright:#5a2525;--wire:#3d1c1c;--bus:#4d2020}
+*{box-sizing:border-box}
+html,body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font:13px/1.45 var(--mono);
+  min-height:100vh;
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+}
+body{
+  background-color:#020203;
+  background-image:
+    radial-gradient(circle at 18% 16%, rgba(var(--acc-rgb),.12), transparent 34%),
+    radial-gradient(circle at 82% 58%, rgba(var(--acc2-rgb),.085), transparent 40%),
+    radial-gradient(circle at 52% 92%, rgba(var(--acc-rgb),.08), transparent 45%),
+    linear-gradient(rgba(var(--acc-rgb),.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--acc-rgb),.024) 1px, transparent 1px);
+  background-size:100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+}
+
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:8px 18px;border-bottom:1px solid var(--line-bright);
+  background:rgba(2,2,3,.96);box-shadow:0 2px 24px rgba(var(--acc-rgb),.12);
+  position:sticky;top:0;z-index:50;font-size:11px;letter-spacing:.06em;text-transform:uppercase
+}
+.topbar-left,.topbar-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pulse-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--gold-bright);
+  box-shadow:0 0 12px var(--gold-bright), 0 0 24px var(--gold);animation:blink 1.8s infinite
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.32}}
+.pill{
+  padding:2px 8px;border:1px solid var(--line-bright);background:#050507;
+  color:var(--muted);border-radius:2px;font-size:10.5px;white-space:nowrap;
+  box-shadow:inset 0 0 10px rgba(var(--acc-rgb),.06)
+}
+.pill b{color:var(--gold-bright);font-weight:600}
+.pill.ok{border-color:rgba(66,211,146,.5);color:var(--good);box-shadow:0 0 12px rgba(66,211,146,.16)}
+.pill.bad{border-color:rgba(242,95,92,.5);color:var(--bad);box-shadow:0 0 12px rgba(242,95,92,.18)}
+
+.zoom-group{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:1px 4px;border:1px solid var(--line-bright);border-radius:2px;background:#050507;
+}
+.zoom-group span{
+  min-width:36px;text-align:center;color:var(--gold-bright);font-size:10.5px;font-weight:600;
+}
+.zoom-group button{
+  padding:1px 6px;font-size:10.5px;border:none;background:transparent;box-shadow:none;
+}
+.zoom-group button:hover{
+  background:var(--gold-dim);color:var(--gold-bright);box-shadow:none;
+}
+
+.workspace{
+  max-width:1580px;margin:12px auto 0;padding:0 16px;
+  display:grid;grid-template-columns:368px 140px 1fr;gap:0;align-items:stretch;
+  position:relative
+}
+.left-col,.right-col{position:relative;z-index:5;pointer-events:none}
+.left-col > *,.right-col > *{pointer-events:auto}
+.spine-col{position:relative;width:100%;min-height:100%;pointer-events:none;z-index:4}
+@media(max-width:1220px){.workspace{grid-template-columns:348px 70px 1fr}}
+@media(max-width:960px){
+  .workspace{grid-template-columns:1fr;gap:12px}
+  .spine-col{display:none}
+  #wireSvg{display:none}
+}
+
+.node-card{
+  background:linear-gradient(180deg, rgba(11,11,15,.98) 0%, rgba(4,4,6,.99) 100%);
+  border:1px solid var(--line);border-radius:4px;
+  padding:0;margin-bottom:10px;position:relative;overflow:hidden;
+  box-shadow:0 0 16px rgba(0,0,0,.85), inset 0 0 12px rgba(var(--acc-rgb),.035);
+  transition:border-color .25s, box-shadow .25s;
+  transform:none;
+  z-index:var(--z, 1);
+}
+.node-card.moved{
+  transform:translate(var(--dx, 0px), var(--dy, 0px));
+}
+.node-card.dragging{
+  z-index:45 !important;
+  border-color:var(--gold-bright);
+  box-shadow:0 12px 36px rgba(0,0,0,.92), var(--glow-lg);
+  transition:none;
+  user-select:none;
+}
+.node-card::before{
+  content:"";position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg, transparent, rgba(var(--acc2-rgb),.55), transparent);
+  background-size:200% 100%;opacity:.45;pointer-events:none;z-index:2;
+  animation:cardScan 5.5s linear infinite;
+}
+.node-card:nth-child(2n)::before{animation-delay:-1.8s}
+.node-card:nth-child(3n)::before{animation-delay:-3.4s}
+.node-card.active-stage::before{
+  height:2px;opacity:1;
+  background:linear-gradient(90deg, transparent, var(--gold-bright), #fff3cf, var(--gold-bright), transparent);
+  background-size:200% 100%;animation:cardScan 1.1s linear infinite;
+}
+@keyframes cardScan{
+  0%{background-position:120% 0}
+  100%{background-position:-120% 0}
+}
+.node-card:hover{
+  border-color:rgba(var(--acc-rgb),.42);
+  box-shadow:0 0 22px rgba(var(--acc-rgb),.16), inset 0 0 14px rgba(var(--acc-rgb),.06);
+}
+@property --a{syntax:"<angle>";initial-value:0deg;inherits:false}
+.node-card.active-stage{
+  border-color:transparent;
+  background:
+    linear-gradient(180deg,#0b0b0f,#040406) padding-box,
+    conic-gradient(from var(--a),transparent 60%,rgba(var(--acc-rgb),.28) 78%,var(--gold-bright) 94%,#fff3cf 100%) border-box;
+  box-shadow:var(--glow-lg);
+  animation:beam 2.2s linear infinite;
+}
+@keyframes beam{to{--a:360deg}}
+.node-card.done-stage{
+  border-color:var(--line-bright);
+  box-shadow:0 0 18px rgba(var(--acc-rgb),.14), inset 0 0 12px rgba(var(--acc-rgb),.05);
+}
+.node-card.node-ping{
+  box-shadow:0 0 42px rgba(var(--acc2-rgb),.55), inset 0 0 20px rgba(var(--acc-rgb),.2);
+}
+.nc-head{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:6px 10px;border-bottom:1px solid var(--line);background:#050507;
+  font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);
+  cursor:grab;touch-action:none
+}
+.nc-head:active{cursor:grabbing}
+.node-card.active-stage .nc-head{
+  background:var(--gold);color:#060503;font-weight:700;
+  box-shadow:0 0 18px rgba(var(--acc-rgb),.45)
+}
+.node-card.active-stage .nc-head span{color:#060503}
+.nc-head .tag{color:var(--gold-bright)}
+.nc-body{padding:10px}
+
+#wireSvg{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:block;pointer-events:none;z-index:2;overflow:visible
+}
+.wire-base{fill:none;stroke:var(--wire);stroke-width:1.4}
+.wire-pulse{
+  fill:none;stroke:var(--gold-bright);stroke-width:2.6;stroke-linecap:round;
+  stroke-dasharray:14 100;stroke-dashoffset:14;opacity:0;
+  filter:drop-shadow(0 0 5px var(--gold-bright))
+}
+.wire-pulse.firing{opacity:1;animation:flowPulse 1s linear infinite}
+@keyframes flowPulse{from{stroke-dashoffset:14}to{stroke-dashoffset:-100}}
+.wire-label{font:9px var(--mono);fill:var(--muted);letter-spacing:.05em;paint-order:stroke;stroke:#020203;stroke-width:4px}
+.bus-node{fill:#141009;stroke:var(--gold);stroke-width:1.35}
+.bus-node.lit{fill:var(--gold-bright)}
+.port-dot{fill:#050507;stroke:var(--gold);stroke-width:1.5}
+.port-dot.lit{fill:var(--gold-bright)}
+
+label{display:block;font-size:11px;color:var(--muted);margin:7px 0 3px;text-transform:uppercase;letter-spacing:.04em}
+input,select,textarea{
+  width:100%;padding:6px 8px;border:1px solid var(--line-bright);border-radius:3px;
+  background:#030304;color:var(--ink);font:12.5px/1.4 var(--mono)
+}
+textarea{
+  min-height:66px;resize:vertical;
+  font-family:var(--sans);font-size:14.5px;line-height:1.5;
+  letter-spacing:0;transition:border-color .2s, box-shadow .2s
+}
+textarea.asr-flash{
+  border-color:var(--good);
+  box-shadow:0 0 18px rgba(66,211,146,.35), inset 0 0 10px rgba(66,211,146,.12)
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--gold-bright);
+  box-shadow:0 0 0 1px rgba(var(--acc2-rgb),.45), 0 0 14px rgba(var(--acc-rgb),.25)
+}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chip{
+  border:1px solid var(--line-bright);background:#050507;color:var(--muted);
+  padding:3px 7px;border-radius:2px;cursor:pointer;font-size:11px;transition:.15s
+}
+.chip:hover{border-color:var(--gold);color:var(--ink)}
+.chip.active{
+  background:var(--gold-dim);border-color:var(--gold-bright);color:var(--gold-bright);
+}
+input[type=range]{padding:0;accent-color:var(--gold-bright);cursor:pointer}
+.val{float:right;color:var(--gold-bright)}
+
+button{
+  font:11.5px var(--mono);cursor:pointer;border-radius:3px;border:1px solid var(--line-bright);
+  background:#060608;color:var(--ink);padding:6px 10px;text-transform:uppercase;letter-spacing:.04em;
+  transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px
+}
+button:hover{
+  border-color:var(--gold-bright);color:var(--gold-bright);
+  box-shadow:0 0 14px rgba(var(--acc-rgb),.28)
+}
+button.primary{
+  background:var(--gold);color:#060503;border-color:var(--gold-bright);font-weight:700;
+  box-shadow:0 0 18px rgba(var(--acc-rgb),.38), 0 0 8px rgba(var(--acc2-rgb),.24)
+}
+button.primary:hover{
+  background:var(--gold-bright);color:#060503;
+  box-shadow:0 0 26px rgba(var(--acc2-rgb),.58), 0 0 12px rgba(var(--acc-rgb),.42)
+}
+button.small{padding:3px 7px;font-size:11px}
+button:disabled{opacity:.45;cursor:wait}
+.actions{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+
+.btn-spinner{
+  width:11px;height:11px;border-radius:50%;
+  border:2px solid rgba(var(--acc2-rgb),.28);border-top-color:var(--gold-bright);
+  animation:spin .7s linear infinite;display:none;flex-shrink:0
+}
+button.loading .btn-spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.audio-stage{
+  margin-top:6px;padding:6px 8px;border:1px solid var(--line);border-radius:3px;
+  background:#040406;display:none;flex-direction:column;gap:5px;
+  box-shadow:inset 0 0 12px rgba(var(--acc-rgb),.05)
+}
+.audio-stage.loaded{display:flex;border-color:rgba(var(--acc-rgb),.38)}
+.audio-stage.transcribing{
+  display:flex;border-color:var(--gold-bright);
+  box-shadow:0 0 18px rgba(var(--acc-rgb),.3), inset 0 0 12px rgba(var(--acc-rgb),.12)
+}
+.audio-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font-size:10.5px;color:var(--muted)
+}
+.audio-name{
+  color:var(--gold-bright);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:190px
+}
+.audio-eq{
+  display:grid;grid-template-columns:repeat(18,1fr);gap:2px;height:18px;align-items:end;
+  padding:2px 0
+}
+.audio-eq i{
+  display:block;height:28%;background:rgba(var(--acc-rgb),.35);border-radius:1px;
+  transition:height .2s ease, background .2s ease
+}
+.audio-stage.loaded .audio-eq i:nth-child(odd){height:55%;background:rgba(var(--acc-rgb),.55)}
+.audio-stage.loaded .audio-eq i:nth-child(even){height:35%;background:rgba(var(--acc-rgb),.4)}
+.audio-stage.transcribing .audio-eq i{
+  background:var(--gold-bright);
+  animation:eqBounce .65s ease-in-out infinite alternate
+}
+.audio-stage.transcribing .audio-eq i:nth-child(2n){animation-delay:.12s}
+.audio-stage.transcribing .audio-eq i:nth-child(3n){animation-delay:.24s}
+.audio-stage.transcribing .audio-eq i:nth-child(4n){animation-delay:.36s}
+@keyframes eqBounce{
+  0%{height:18%;opacity:.55}
+  100%{height:100%;opacity:1}
+}
+
+.matrix-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+#card-cue{min-height:0 !important}
+@media(max-width:1380px){.matrix-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:680px){.matrix-grid{grid-template-columns:1fr}.matrix-grid .node-card[style*="span"]{grid-column:1/-1 !important}}
+@media(max-width:1380px){.matrix-grid .node-card[style*="span 3"]{grid-column:1/-1 !important}}
+.matrix-grid .node-card{margin-bottom:0;min-height:192px;display:flex;flex-direction:column}
+.matrix-grid .nc-body{flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+
+.hero-num{
+  font-family:var(--display);
+  font-size:25px;font-weight:700;color:var(--gold-bright);letter-spacing:-.02em;line-height:1.15;
+}
+.hero-sub{font-size:11.5px;color:var(--muted);margin-top:3px}
+.math-line{
+  font-size:11px;color:#dfd0af;background:#030304;border:1px solid var(--line);
+  border-radius:2px;padding:4px 6px;margin-top:5px;line-height:1.4;
+}
+.math-line b{color:var(--gold-bright);font-weight:600}
+.kv-list{display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:11.5px}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:2px;gap:8px}
+.kv span:first-child{color:var(--muted)}
+.kv span:last-child{color:var(--ink);font-weight:600;text-align:right}
+
+.pbar{display:grid;grid-template-columns:126px 1fr 42px;gap:6px;align-items:center;margin:2.5px 0;font-size:11px}
+.bar{height:6px;background:#030304;border:1px solid var(--line);overflow:hidden}
+.bar>i{
+  display:block;height:100%;background:var(--gold);
+  transition:width .45s cubic-bezier(.2,.8,.2,1)
+}
+.bar.good>i{background:var(--good)}
+.stack{display:flex;height:7px;border:1px solid var(--line);overflow:hidden;margin-top:4px;background:#030304}
+.stack i{display:block;height:100%;transition:width .45s}
+
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:4px 3px;border-bottom:1px solid var(--line);font-size:10.5px;text-transform:uppercase}
+td{padding:4px 3px;border-bottom:1px solid rgba(38,33,24,.75);vertical-align:middle}
+#ranked tbody tr{cursor:pointer;transition:background .15s}
+#ranked tbody tr:hover{background:rgba(var(--acc-rgb),.11)}
+#ranked tbody tr.selected-row{
+  background:rgba(var(--acc-rgb),.2);outline:1px solid rgba(var(--acc2-rgb),.55);
+}
+@keyframes rowArrive{
+  from{opacity:0}
+  to{opacity:1}
+}
+#ranked tbody tr.row-anim{
+  animation:rowArrive .22s ease both;
+}
+#workers input,#workers select{padding:3px 4px;font-size:11.5px}
+.scroll{overflow-x:auto;max-height:175px;overflow-y:auto}
+
+.badge{
+  display:inline-block;padding:1px 6px;border-radius:2px;font-size:10.5px;
+  border:1px solid var(--line-bright);background:#050507;color:var(--muted)
+}
+.badge.good{
+  border-color:rgba(66,211,146,.5);color:var(--good);background:rgba(66,211,146,.11);
+}
+.badge.bad{
+  border-color:rgba(242,95,92,.5);color:var(--bad);background:rgba(242,95,92,.12);
+}
+.badge.warn{
+  border-color:rgba(240,178,67,.55);color:var(--warn);background:rgba(240,178,67,.13);
+}
+
+#skillGapList{max-height:155px;overflow-y:auto;padding-right:2px}
+.sg-item{
+  border:1px solid var(--line);background:#030304;border-radius:3px;padding:6px 8px;margin-top:6px;font-size:11.5px;
+}
+.sg-item:first-child{margin-top:0}
+.sg-item b{color:var(--gold-bright)}
+
+.calc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+@media(max-width:960px){.calc-grid{grid-template-columns:1fr}}
+.calc-box{
+  border:1px solid var(--line);background:#030304;border-radius:3px;padding:7px 9px;font-size:11px;
+}
+.calc-box .ctitle{
+  color:var(--gold-bright);text-transform:uppercase;font-size:10.5px;margin-bottom:4px;
+  letter-spacing:.05em;
+}
+.calc-box code{display:block;color:var(--ink);white-space:pre-wrap;font-size:11px;line-height:1.45}
+
+.bottom-deck{
+  max-width:1580px;margin:10px auto 18px;padding:0 16px;
+  display:grid;grid-template-columns:1.35fr 1fr;gap:10px
+}
+@media(max-width:960px){.bottom-deck{grid-template-columns:1fr}}
+.term-box{
+  background:#020203;border:1px solid var(--line);border-radius:4px;overflow:hidden;
+  display:flex;flex-direction:column;box-shadow:0 0 18px rgba(0,0,0,.9)
+}
+.term-stream{
+  height:142px;overflow-y:auto;padding:8px 10px;font-size:11.5px;display:flex;flex-direction:column;gap:3px;
+  font-family:var(--mono), var(--sans);
+}
+.log-row .ts{color:#777064;margin-right:6px}
+.log-row .mod{color:var(--gold-bright);margin-right:6px;font-weight:600}
+.log-row.ok .mod{color:var(--good)}
+.log-row.err .mod{color:var(--bad)}
+
+.hist-bars{
+  display:flex;align-items:flex-end;gap:3px;height:68px;padding-top:8px;border-bottom:1px solid var(--line)
+}
+.hist-bars i{
+  flex:1;background:var(--gold-dim);border-top:2px solid var(--gold-bright);display:block;
+  transition:height .35s ease;min-height:4px
+}
+.hist-bars i.hi{
+  background:rgba(66,211,146,.24);border-top-color:var(--good);
+}
+
+.err{
+  max-width:1580px;margin:10px auto 0;padding:8px 16px;
+  background:rgba(242,95,92,.14);border:1px solid var(--bad);color:var(--ink);
+  display:none;white-space:pre-wrap
+}
+.toast{
+  position:fixed;right:18px;bottom:18px;background:#070709;border:1px solid var(--gold-bright);
+  color:var(--ink);padding:9px 14px;border-radius:3px;display:none;z-index:60;
+  box-shadow:0 0 24px rgba(var(--acc-rgb),.35), 0 8px 28px rgba(0,0,0,.85)
+}
+svg text{font:10.5px var(--mono);fill:var(--muted)}
+details summary{cursor:pointer;color:var(--gold-bright);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+
+/* ============ UI ENHANCEMENTS ============ */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:70;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")
+}
+body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:69;opacity:0;transition:opacity .6s;
+  box-shadow:inset 0 0 180px rgba(242,95,92,.38)
+}
+html.threat body::after{opacity:1;animation:threatPulse 2.4s ease-in-out infinite}
+@keyframes threatPulse{50%{opacity:.5}}
+
+.theme-dots{
+  display:inline-flex;gap:7px;align-items:center;padding:4px 8px;
+  border:1px solid var(--line-bright);border-radius:2px;background:#050507
+}
+.tdot{
+  width:12px;height:12px;border-radius:50%;cursor:pointer;
+  border:1px solid rgba(255,255,255,.25);transition:transform .15s, box-shadow .2s
+}
+.tdot:hover{transform:scale(1.28)}
+.tdot.on{box-shadow:0 0 0 2px #050507,0 0 0 3px var(--c),0 0 12px var(--c)}
+
+.stagebar{max-width:1580px;margin:8px auto 0;padding:0 16px;display:flex;gap:4px}
+.stg{
+  flex:1 1 0;min-width:96px;position:relative;overflow:hidden;
+  border:1px solid var(--line-bright);background:#050507;border-radius:2px;padding:5px 9px;
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);
+  transition:flex-grow .8s cubic-bezier(.2,.8,.2,1)
+}
+.stg::before{
+  content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--fill,0));
+  background:linear-gradient(90deg,rgba(var(--acc-rgb),.34),rgba(var(--acc-rgb),.05));
+  transition:transform .8s cubic-bezier(.2,.8,.2,1)
+}
+.stg b,.stg em{position:relative;font-style:normal;font-weight:600}
+.stg em{color:var(--gold-bright)}
+.stg.total{flex:0 0 auto;min-width:0;border-color:var(--gold)}
+
+.cue-line{
+  font:15px/1.9 var(--sans);padding:7px 10px;border:1px solid var(--line);
+  background:#030304;border-radius:3px;word-break:break-word;min-height:38px
+}
+.cue-line.norm{font:12px/1.8 var(--mono);color:#cfc3a6}
+.cue-line small{
+  display:block;font:10px/1.3 var(--mono);text-transform:uppercase;letter-spacing:.06em;
+  color:var(--muted);margin-bottom:2px
+}
+mark.cue{
+  --c:var(--gold-bright);
+  background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c);
+  border-bottom:2px solid var(--c);padding:0 3px;border-radius:2px;
+  text-shadow:0 0 10px color-mix(in srgb,var(--c) 55%,transparent)
+}
+.cue-meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+
+.gauge{width:100%;max-width:190px;margin:0 auto 2px;display:block}
+.g-track{fill:none;stroke-width:10}
+.g-needle{transform-origin:100px 100px;transform:rotate(-90deg);transition:transform 1.1s cubic-bezier(.2,.9,.2,1)}
+.shake{animation:shake .45s}
+@keyframes shake{20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+
+.hmm-svg{width:100%;display:block}
+.radar-sweep{transform-origin:180px 180px;animation:sweep 4.5s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+.rdot{transform-box:fill-box;transform-origin:center;transition:transform .15s;cursor:pointer}
+.rdot.hl{transform:scale(1.7)}
+#ranked tbody tr.row-hl{background:rgba(var(--acc-rgb),.16)}
+
+.palette{
+  position:fixed;inset:0;z-index:90;background:rgba(2,2,3,.72);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-start;justify-content:center;padding-top:14vh
+}
+.palette[hidden]{display:none}
+.pal-box{
+  width:min(580px,92vw);border:1px solid var(--gold-bright);background:#070709;border-radius:6px;
+  box-shadow:var(--glow-lg),0 20px 60px rgba(0,0,0,.9);overflow:hidden
+}
+.pal-box input{
+  border:none;border-bottom:1px solid var(--line-bright);border-radius:0;
+  padding:13px 15px;font-size:14px;background:#050507
+}
+.pal-box input:focus{box-shadow:none}
+.pal-list{max-height:340px;overflow-y:auto}
+.pal-item{
+  display:flex;justify-content:space-between;gap:10px;padding:8px 15px;cursor:pointer;
+  font-size:12px;border-left:2px solid transparent
+}
+.pal-item small{color:var(--muted);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.pal-item.sel{background:rgba(var(--acc-rgb),.14);border-left-color:var(--gold-bright);color:var(--gold-bright)}
+
+@media (prefers-reduced-motion: reduce){
+  .node-card.active-stage,.radar-sweep,.shake,html.threat body::after,.node-card::before,.node-card.node-ping,#ranked tbody tr.row-anim,.audio-stage.transcribing .audio-eq i,.btn-spinner,.pulse-dot,.wire-pulse.firing{
+    animation:none !important
+  }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <span class="pulse-dot"></span>
+    <span><b>LABOR-HUB</b> // ML GRAPH ENGINE (10 TRADES)</span>
+    <span class="pill">NODES <b id="topNodes">09</b></span>
+    <span class="pill">POOL <b id="topPool">10</b></span>
+    <span class="pill">LATENCY <b id="topLat">-- ms</b></span>
+  </div>
+  <div class="topbar-right">
+    <div class="zoom-group" title="Adjust UI Scale">
+      <button type="button" id="zoomOutBtn" aria-label="Zoom out">-</button>
+      <span id="zoomVal">100%</span>
+      <button type="button" id="zoomInBtn" aria-label="Zoom in">+</button>
+      <button type="button" id="zoomResetBtn">Reset</button>
+    </div>
+    <div class="theme-dots" id="themeDots" title="Theme"></div>
+    <button class="small" id="paletteBtn" type="button" title="Command palette (Ctrl/Cmd + K)">&#8984;K</button>
+    <button class="small" id="resetLayoutBtn" type="button" title="Reset all dragged node positions">Reset Layout</button>
+    <span class="pill" id="pipeStatusPill">STATE: <b>STANDBY</b></span>
+    <span class="pill" id="status">CHECKING API…</span>
+  </div>
+</div>
+
+<div class="err" id="err"></div>
+<div class="stagebar" id="stageBar"></div>
+
+<div class="workspace" id="workspace">
+  <svg id="wireSvg" preserveAspectRatio="none">
+    <g id="staticWeb"></g>
+    <g id="activeWeb"></g>
+    <g id="spineBus"></g>
+    <g id="portNodes"></g>
+  </svg>
+  <div class="left-col">
+    <div class="node-card" id="card-ingest">
+      <div class="nc-head"><span>01–02 · INGEST &amp; WHISPER ASR</span><span class="tag" id="asrTag">TEXT INPUT</span></div>
+      <div class="nc-body">
+        <label for="text">SMS / Voice Transcript (Bangla · Banglish · EN)</label>
+        <textarea id="text" placeholder="e.g. basay plumber lagbe, emergency leak"></textarea>
+        <div class="chips" id="presets"></div>
+
+        <label for="audioFile">Voice Audio (.wav / .mp3 / .m4a / .flac)</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="file" id="audioFile" accept=".wav,.mp3,.m4a,.flac,.ogg,.webm" style="font-size:11px;padding:4px">
+          <button class="small" id="transcribeBtn" type="button">
+            <span class="btn-spinner" aria-hidden="true"></span>
+            <span class="btn-label">ASR Run</span>
+          </button>
+        </div>
+
+        <div class="audio-stage" id="audioStage">
+          <div class="audio-meta">
+            <span class="audio-name" id="audioFileName">no audio loaded</span>
+            <span id="audioFileStatus">READY</span>
+          </div>
+          <div class="audio-eq" id="audioEq" aria-hidden="true"></div>
+        </div>
+
+        <div class="row2">
+          <div><label for="area">Dhaka Zone</label><select id="area"></select></div>
+          <div><label for="wage">Wage (BDT)</label><input id="wage" type="number" min="1" value="1400"></div>
+        </div>
+        <div class="row2">
+          <div><label for="lat">Latitude</label><input id="lat" type="number" step="0.001"></div>
+          <div><label for="lon">Longitude</label><input id="lon" type="number" step="0.001"></div>
+        </div>
+        <label for="radius">Haversine Radius <span class="val" id="radiusV"></span></label>
+        <input id="radius" type="range" min="1" max="20" step="0.5" value="8">
+        <label for="topk">Top-K Dispatch <span class="val" id="topkV"></span></label>
+        <input id="topk" type="range" min="1" max="10" step="1" value="3">
+      </div>
+    </div>
+
+    <div class="node-card" id="card-market">
+      <div class="nc-head"><span>04 · MARKET &amp; SEQUENCE HMM</span><span class="tag">HMM OBS</span></div>
+      <div class="nc-body">
+        <div class="chips" id="scenarios"></div>
+        <label for="jobs">Daily Job Volume <span class="val" id="jobsV"></span></label>
+        <input id="jobs" type="range" min="10" max="180" step="1" value="85">
+        <label for="widx">Market Wage Index <span class="val" id="widxV"></span></label>
+        <input id="widx" type="range" min="0.8" max="1.4" step="0.01" value="1.05">
+        <div style="font-size:11px;color:var(--muted);margin-top:6px" id="histNote"></div>
+      </div>
+    </div>
+
+    <div class="node-card" id="card-pool">
+      <div class="nc-head"><span>WORKER POOL</span><span class="tag" id="poolBadge">10 NODES</span></div>
+      <div class="nc-body">
+        <div style="display:flex;gap:5px;margin-bottom:7px">
+          <button class="small" id="genW" type="button">Generate</button>
+          <button class="small" id="addW" type="button">+ Worker</button>
+          <button class="small" id="clearW" type="button">Clear</button>
+        </div>
+        <div class="scroll">
+          <table id="workers">
+            <thead><tr><th>ID</th><th>Trade</th><th>Lat</th><th>Lon</th><th>Done</th><th>Wage</th><th></th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button class="primary" id="matchBtn" type="button" title="Ctrl+Enter">Execute Graph (Dry Run)</button>
+          <button id="castBtn" type="button">Broadcast</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="spine-col" id="spineCol"></div>
+
+  <div class="right-col">
+    <div class="matrix-grid">
+      <div class="node-card" id="card-cue" style="grid-column:span 3">
+        <div class="nc-head"><span>03a · EVIDENCE TRACE // WHY THIS TRADE</span><span class="tag" id="cueTag">AWAITING RUN</span></div>
+        <div class="nc-body">
+          <div class="cue-line" id="cueRaw"><small>input</small><span id="cueRawTxt" style="color:var(--muted)">Run the graph to see which tokens drove the classifier.</span></div>
+          <div class="cue-line norm" id="cueNorm" style="display:none"><small>normalized (devanagari to latin · diacritics folded · slang mapped)</small><span id="cueNormTxt"></span></div>
+          <div class="cue-meta" id="cueMeta"></div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-nb">
+        <div class="nc-head"><span>03 · TRADE-CLASSIFIER // NB + BERT</span><span class="tag" id="nbTag">IDLE</span></div>
+        <div class="nc-body">
+          <div>
+            <div class="hero-num" id="heroTrade">--</div>
+            <div class="hero-sub" id="heroTradeConf">awaiting token vectorization</div>
+            <div class="math-line" id="nbMath"><b>log P(c|x) ∝ log P(c) + Σ w_i·log P(f_i|c)</b> · margin: --</div>
+          </div>
+          <div id="probs"></div>
+          <div id="lowconf"></div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-hmm">
+        <div class="nc-head"><span>04 · REGIME-INFERENCE // HMM</span><span class="tag" id="hmmTag">IDLE</span></div>
+        <div class="nc-body">
+          <div>
+            <div class="hero-num" style="font-size:20px" id="heroRegime">--</div>
+            <div class="hero-sub" id="heroSurge">surge posterior: --</div>
+            <div class="math-line" id="hmmMath"><b>obs=[jobs, wage_idx]</b> · P(s_t | x_{1:t})</div>
+          </div>
+          <div>
+            <svg class="hmm-svg" id="hmmSvg" viewBox="0 0 240 112" aria-hidden="true"></svg>
+            <div class="kv-list" id="hmmKv">
+              <div class="kv"><span>History Window</span><span>--</span></div>
+              <div class="kv"><span>Wage Index</span><span>--</span></div>
+              <div class="kv"><span>Wage Verdict</span><span>--</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-guard">
+        <div class="nc-head"><span>06 · SCAM GUARDRAIL // LGBM</span><span class="tag" id="guardTag">IDLE</span></div>
+        <div class="nc-body">
+          <div>
+            <svg class="gauge" id="gauge" viewBox="0 0 200 114" aria-hidden="true"></svg>
+            <div class="hero-num" id="heroLegit">--%</div>
+            <div class="hero-sub" id="heroGuardSub">job legitimacy score</div>
+            <div class="math-line" id="guardMath"><b>legit = LGBM + Heur</b> · risk = 1 - legit</div>
+          </div>
+          <div class="kv-list" id="guardKv">
+            <div class="kv"><span>Guardrail</span><span>--</span></div>
+            <div class="kv"><span>Scam Risk</span><span>--</span></div>
+            <div class="kv"><span>Flags</span><span>--</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-geo">
+        <div class="nc-head"><span>05 · HAVERSINE RADAR</span><span class="tag" id="geoTag">KM</span></div>
+        <div class="nc-body" style="align-items:center;justify-content:center">
+          <svg id="map" viewBox="0 0 360 360" style="width:100%;max-width:215px;display:block"></svg>
+          <div class="math-line" id="geoMath" style="width:100%;text-align:center"><b>d = 2R·asin(√(sin²Δφ/2 + cosφ₁cosφ₂sin²Δλ/2))</b></div>
+          <div style="font-size:10.5px;color:var(--muted);text-align:center">
+            <span style="color:var(--good)">●</span> notified · <span style="color:var(--gold)">●</span> in-radius · ○ out · ◆ job
+          </div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-gbdt" style="grid-column:span 2">
+        <div class="nc-head"><span>07 · DUAL-OBJECTIVE GBDT RANKER (FIT + ACCEPT)</span><span class="tag" id="gbdtTag">RANK MATRIX</span></div>
+        <div class="nc-body">
+          <div class="math-line" id="gbdtMath"><b>score = f_GBDT(fit_prob, accept_prob, dist_km, wage_ratio, trade_match, completion)</b> · click row to inspect</div>
+          <div class="scroll" style="max-height:195px">
+            <table id="ranked">
+              <thead><tr><th>#</th><th>Worker</th><th>Trade / Rel</th><th>Dist</th><th>Wage</th><th>Fit / Accept</th><th>Combined</th><th>Action</th></tr></thead>
+              <tbody><tr><td colspan="8" style="color:var(--muted);padding:22px;text-align:center">Run graph execution to compute dual-objective GBDT scores.</td></tr></tbody>
+            </table>
+          </div>
+          <div id="excluded" style="font-size:11px;color:var(--muted);margin-top:4px"></div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-skill" style="grid-column:span 3">
+        <div class="nc-head"><span>08 · DYNAMIC SKILL-GAP RECOMMENDER // TF-IDF + COSINE</span><span class="tag" id="skillTag">UPSKILLING</span></div>
+        <div class="nc-body">
+          <div class="math-line" id="skillMath"><b>sim(w, t) = (v_w · v_t) / (||v_w||·||v_t||)</b> · gap = top_terms(t) \ terms(w) → <b>+Δscore</b></div>
+          <div id="skillGapList" style="font-size:11.5px;color:var(--muted)">Run graph execution to inspect bridging skills and projected score boosts.</div>
+        </div>
+      </div>
+
+      <div class="node-card" id="card-calc" style="grid-column:span 3">
+        <div class="nc-head"><span>NODE CALCULATION INSPECTOR // LIVE FORMULA &amp; FEATURE TRACE</span><span class="tag" id="calcSelectedTag">WORKER #1</span></div>
+        <div class="nc-body">
+          <div class="calc-grid">
+            <div class="calc-box">
+              <div class="ctitle">Selected Worker Calculation</div>
+              <code id="calcWorkerTrace">Run match to inspect worker score math.</code>
+            </div>
+            <div class="calc-box">
+              <div class="ctitle">Guardrail &amp; Wage Band Math</div>
+              <code id="calcGuardTrace">Run match to inspect legitimacy &amp; wage band math.</code>
+            </div>
+            <div class="calc-box">
+              <div class="ctitle">Classifier &amp; HMM Telemetry</div>
+              <code id="calcModelTrace">Run match to inspect NB posterior &amp; HMM regime math.</code>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="bottom-deck">
+  <div class="term-box">
+    <div class="nc-head">
+      <span>PS C:\LABOR-HUB\TELEMETRY&gt; LIVE EXECUTION STREAM</span>
+      <button class="small" id="clearLogBtn" type="button">Clear</button>
+    </div>
+    <div class="term-stream" id="logStream"></div>
+  </div>
+
+  <div class="node-card" style="margin-bottom:0">
+    <div class="nc-head"><span>09 · SCORE DISTRIBUTION &amp; TRAINING REPORT</span><span class="tag" id="histPeakTag">LIVE TELEMETRY</span></div>
+    <div class="nc-body">
+      <div class="hist-bars" id="scoreHist"></div>
+      <details style="margin-top:8px">
+        <summary>Inspect Offline Training Metrics (/api/v1/metrics)</summary>
+        <div id="metrics" style="margin-top:8px;max-height:110px;overflow:auto">loading…</div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="pal-box">
+    <input id="palInput" placeholder="Type a command, preset or theme…" autocomplete="off" spellcheck="false">
+    <div class="pal-list" id="palList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TRADES = [
+  "plumbing","electrical","masonry","carpentry","painting","general_labor",
+  "appliance_repair","welding_metalwork","cleaning_sanitation","moving_shifting"
+];
+const AREAS = {
+  mirpur:["Mirpur 10",23.806,90.368], dhanmondi:["Dhanmondi",23.746,90.376], uttara:["Uttara",23.875,90.399],
+  gulshan:["Gulshan",23.792,90.414], banani:["Banani",23.794,90.404], mohammadpur:["Mohammadpur",23.762,90.358],
+  motijheel:["Motijheel",23.733,90.417], badda:["Badda",23.780,90.426], farmgate:["Farmgate",23.757,90.389]
+};
+const PRESETS = [
+  ["Banglish plumber","basay plumber lagbe, emergency leak","gulshan"],
+  ["Electracian typo","electracian lagbe switchboard spark, 1500 tk din","mirpur"],
+  ["Bangla plumber","বাসায় প্লাম্বারের কাজ দরকার মিরপুর ১০","mirpur"],
+  ["Bangla carpenter","কাঠমিস্ত্রি দরকার, দরজার কব্জা ভেঙে গেছে","dhanmondi"],
+  ["English electrical","short circuit in main switchboard, need electrician today","uttara"],
+  ["Painting","bashar deyal rong korbo, flat e distemper kaj","banani"],
+  ["Appliance AC/Fridge","fridge thanda hocche na, ac gas refill ar service lagbe","gulshan"],
+  ["Welding grill","janala grill welding korbo ar gate repair lagbe","mohammadpur"],
+  ["Deep cleaning","bashar deep cleaning ar pani tank porishkar","badda"],
+  ["Basa shifting","basa shift korbo packing soho, furniture shifting","motijheel"],
+  ["General helper","truck theke mal namabo, kuli lagbe","mirpur"],
+  ["Scam / fee test","pay advance registration fee now for high salary work","farmgate"]
+];
+const SCENARIOS = {
+  slack:{label:"Slack (monsoon)",jobs:35,idx:0.90},
+  normal:{label:"Normal",jobs:75,idx:1.00},
+  peak:{label:"Peak (festival)",jobs:130,idx:1.22},
+  custom:{label:"Custom",jobs:null,idx:null}
+};
+let scenario = "normal", workers = [], lastJobId = null, lastRes = null, lastMode = null, selectedWorkerId = null;
+let topZ = 2;
+let uiZoom = 100;
+let lastHistory = null, lastRaw = "";
+
+function applyUiZoom(nextZoom){
+  uiZoom = Math.min(130, Math.max(80, Math.round(nextZoom)));
+  $("zoomVal").textContent = `${uiZoom}%`;
+  document.documentElement.style.zoom = `${uiZoom}%`;
+  scheduleSpineRebuild();
+}
+$("zoomOutBtn").onclick = () => applyUiZoom(uiZoom - 10);
+$("zoomInBtn").onclick = () => applyUiZoom(uiZoom + 10);
+$("zoomResetBtn").onclick = () => applyUiZoom(100);
+
+function initDraggableCards(){
+  const interactiveSelector = "input,textarea,select,button,a,label,.chip,table,#map";
+  document.querySelectorAll(".node-card").forEach(card => {
+    card.style.setProperty("--dx", "0px");
+    card.style.setProperty("--dy", "0px");
+    card.style.setProperty("--z", "1");
+
+    card.addEventListener("pointerdown", e => {
+      if(e.button !== 0 && e.pointerType === "mouse") return;
+      if(e.target.closest(interactiveSelector)) return;
+
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const baseDx = parseFloat(card.style.getPropertyValue("--dx")) || 0;
+      const baseDy = parseFloat(card.style.getPropertyValue("--dy")) || 0;
+      let moved = false;
+
+      topZ += 1;
+      card.style.setProperty("--z", String(topZ));
+      card.classList.add("dragging");
+      card.setPointerCapture(e.pointerId);
+
+      const onMove = ev => {
+        const nextDx = Math.round(baseDx + (ev.clientX - startX));
+        const nextDy = Math.round(baseDy + (ev.clientY - startY));
+        card.classList.toggle("moved", nextDx !== 0 || nextDy !== 0);
+        card.style.setProperty("--dx", `${nextDx}px`);
+        card.style.setProperty("--dy", `${nextDy}px`);
+        if(!moved && Math.hypot(ev.clientX - startX, ev.clientY - startY) > 3){
+          moved = true;
+        }
+        scheduleSpineRebuild();
+      };
+
+      const onUp = ev => {
+        card.classList.remove("dragging");
+        if(card.hasPointerCapture(ev.pointerId)) card.releasePointerCapture(ev.pointerId);
+        card.removeEventListener("pointermove", onMove);
+        card.removeEventListener("pointerup", onUp);
+        card.removeEventListener("pointercancel", onUp);
+        if(moved){
+          const title = card.querySelector(".nc-head span")?.textContent || card.id;
+          logMsg("CANVAS", `Moved node "${title.trim()}"`);
+        }
+        scheduleSpineRebuild();
+      };
+
+      card.addEventListener("pointermove", onMove);
+      card.addEventListener("pointerup", onUp);
+      card.addEventListener("pointercancel", onUp);
+    });
+  });
+}
+
+$("resetLayoutBtn").onclick = () => {
+  topZ = 2;
+  document.querySelectorAll(".node-card").forEach(card => {
+    card.classList.remove("moved");
+    card.style.setProperty("--dx", "0px");
+    card.style.setProperty("--dy", "0px");
+    card.style.setProperty("--z", "1");
+  });
+  scheduleSpineRebuild();
+  logMsg("CANVAS", "Reset all node positions to default grid", "ok");
+  toast("Node layout reset");
+};
+
+$("audioEq").innerHTML = Array.from({length:18}, () => "<i></i>").join("");
+
+function formatBytes(bytes){
+  if(!Number.isFinite(bytes) || bytes <= 0) return "";
+  if(bytes < 1024) return `${bytes} B`;
+  if(bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function setAudioState(mode, file = null, statusText = ""){
+  const stage = $("audioStage");
+  const btn = $("transcribeBtn");
+  const label = btn ? btn.querySelector(".btn-label") : null;
+  if(!stage || !btn) return;
+
+  stage.classList.remove("loaded", "transcribing");
+  btn.classList.remove("loading");
+
+  if(file){
+    const sz = formatBytes(file.size);
+    $("audioFileName").textContent = sz ? `${file.name} (${sz})` : file.name;
+  }
+
+  if(mode === "idle"){
+    if(!file) $("audioFileName").textContent = "no audio loaded";
+    $("audioFileStatus").textContent = statusText || "READY";
+    $("asrTag").textContent = "TEXT INPUT";
+    btn.disabled = false;
+    if(label) label.textContent = "ASR Run";
+    return;
+  }
+
+  if(mode === "loaded"){
+    stage.classList.add("loaded");
+    $("audioFileStatus").textContent = statusText || "LOADED · READY";
+    $("asrTag").textContent = "AUDIO READY";
+    btn.disabled = false;
+    if(label) label.textContent = "ASR Run";
+    return;
+  }
+
+  if(mode === "transcribing"){
+    stage.classList.add("transcribing");
+    $("audioFileStatus").textContent = statusText || "WHISPER DECODING…";
+    $("asrTag").textContent = "ASR RUNNING";
+    btn.disabled = true;
+    btn.classList.add("loading");
+    if(label) label.textContent = "Transcribing…";
+  }
+}
+
+$("audioFile").addEventListener("change", () => {
+  const f = $("audioFile").files && $("audioFile").files[0];
+  if(!f){
+    setAudioState("idle", null, "READY");
+    return;
+  }
+  setAudioState("loaded", f, "LOADED · READY");
+  setStageCard("card-ingest", "done");
+  triggerWireBurst(650);
+  logMsg("AUDIO", `Loaded ${f.name} (${formatBytes(f.size) || "file"}) — ready for ASR Run`, "ok");
+  scheduleSpineRebuild();
+});
+
+$("text").addEventListener("input", () => {
+  document.querySelectorAll("#presets .chip").forEach(x => x.classList.remove("active"));
+  $("asrTag").textContent = "TEXT INPUT";
+});
+
+const FIRE = new Map();
+let litUntil = 0;
+
+function roundedPath(pts, r = 10){
+  const p = pts.filter((q, i) => i === 0 || q[0] !== pts[i-1][0] || q[1] !== pts[i-1][1]);
+  if(p.length < 2) return "";
+  let d = `M ${p[0][0]} ${p[0][1]}`;
+  for(let i = 1; i < p.length - 1; i++){
+    const [x0,y0] = p[i-1], [x1,y1] = p[i], [x2,y2] = p[i+1];
+    const l1 = Math.hypot(x1-x0, y1-y0), l2 = Math.hypot(x2-x1, y2-y1);
+    const rr = Math.min(r, l1/2, l2/2);
+    d += ` L ${(x1-(x1-x0)/l1*rr).toFixed(1)} ${(y1-(y1-y0)/l1*rr).toFixed(1)} Q ${x1} ${y1} ${(x1+(x2-x1)/l2*rr).toFixed(1)} ${(y1+(y2-y1)/l2*rr).toFixed(1)}`;
+  }
+  const q = p[p.length-1];
+  return d + ` L ${q[0]} ${q[1]}`;
+}
+
+/* orthogonal route between two card rects (works in 3-col, 2-col and after dragging) */
+function linkPts(a, b){
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const vertical = (from, to, y0, y1) => {
+    const sx = clamp(to.cx, from.l + 14, from.r - 14);
+    const ex = clamp(sx, to.l + 14, to.r - 14);
+    if(sx === ex) return [[sx, y0], [ex, y1]];
+    const my = Math.round((y0 + y1) / 2);
+    return [[sx, y0], [sx, my], [ex, my], [ex, y1]];
+  };
+  if(b.t >= a.b - 4) return vertical(a, b, a.b, b.t);
+  if(a.t >= b.b - 4) return vertical(a, b, a.t, b.b);
+  const fwd = b.l >= a.r - 4;
+  const x0 = fwd ? a.r : a.l, x1 = fwd ? b.l : b.r;
+  if(Math.abs(a.cy - b.cy) < 2) return [[x0, a.cy], [x1, b.cy]];
+  const mx = Math.round((x0 + x1) / 2);
+  return [[x0, a.cy], [mx, a.cy], [mx, b.cy], [x1, b.cy]];
+}
+
+function applyFiring(){
+  const now = performance.now();
+  document.querySelectorAll(".wire-pulse").forEach(p =>
+    p.classList.toggle("firing", (FIRE.get(p.dataset.edge) || 0) > now));
+  const lit = litUntil > now;
+  document.querySelectorAll(".bus-node,.port-dot").forEach(x => x.classList.toggle("lit", lit));
+}
+function fireEdges(names, ms = 900){
+  const until = performance.now() + ms;
+  names.forEach(n => FIRE.set(n, until));
+  litUntil = Math.max(litUntil, until);
+  applyFiring();
+  setTimeout(applyFiring, ms + 40);
+}
+function triggerWireBurst(ms = 1400){
+  buildSpine();
+  fireEdges([...document.querySelectorAll(".wire-pulse")].map(p => p.dataset.edge), ms);
+}
+
+function buildSpine(){
+  const ws = $("workspace"), svg = $("wireSvg"), sp = $("spineCol");
+  const staticG = $("staticWeb"), activeG = $("activeWeb"), busG = $("spineBus"), portG = $("portNodes");
+  if(!ws || !svg || !sp || !staticG || !activeG || !busG || !portG) return;
+  if(!sp.offsetWidth) return;   /* narrow layout: spine hidden */
+
+  const wsRect = ws.getBoundingClientRect();
+  const ids = ["card-ingest","card-market","card-pool","card-cue","card-nb","card-hmm",
+               "card-guard","card-geo","card-gbdt","card-skill","card-calc"];
+  const R = {};
+  ids.forEach(id => {
+    const el = $(id);
+    if(!el) return;
+    const r = el.getBoundingClientRect();
+    const l = Math.round(r.left - wsRect.left), t = Math.round(r.top - wsRect.top);
+    const rr = Math.round(r.right - wsRect.left), b = Math.round(r.bottom - wsRect.top);
+    R[id] = {l, t, r: rr, b, cx: Math.round((l + rr) / 2), cy: Math.round((t + b) / 2)};
+  });
+
+  let minX = 0, maxX = Math.max(320, Math.round(ws.scrollWidth || wsRect.width || 1200));
+  let minY = 0, maxY = Math.max(300, Math.round(ws.scrollHeight || wsRect.height || 800));
+  Object.values(R).forEach(q => {
+    minX = Math.min(minX, q.l - 24); maxX = Math.max(maxX, q.r + 24);
+    minY = Math.min(minY, q.t - 24); maxY = Math.max(maxY, q.b + 24);
+  });
+  const vbW = Math.max(320, maxX - minX), vbH = Math.max(300, maxY - minY);
+  svg.setAttribute("viewBox", `${minX} ${minY} ${vbW} ${vbH}`);
+  svg.style.left = `${minX}px`; svg.style.top = `${minY}px`;
+  svg.style.width = `${vbW}px`; svg.style.height = `${vbH}px`;
+
+  const sr = sp.getBoundingClientRect();
+  const cx = Math.round((sr.left + sr.right) / 2 - wsRect.left);
+
+  const edges = [];
+  [["in-ing","card-ingest","tokens"],["in-mkt","card-market","obs"],["in-pool","card-pool","workers"]]
+    .forEach(([name, id, label]) => { const a = R[id]; if(a) edges.push({name, label, pts:[[a.r, a.cy],[cx, a.cy]]}); });
+  [["out-ev","card-cue","raw_text"],["out-nb","card-nb","norm_text"],["out-geo","card-geo","lat·lon"]]
+    .forEach(([name, id, label]) => { const b = R[id]; if(b) edges.push({name, label, pts:[[cx, b.cy],[b.l, b.cy]]}); });
+  [["ev-nb","card-cue","card-nb"],["nb-hmm","card-nb","card-hmm"],["hmm-guard","card-hmm","card-guard"],
+   ["guard-geo","card-guard","card-geo"],["geo-gbdt","card-geo","card-gbdt"],
+   ["gbdt-skill","card-gbdt","card-skill"],["skill-calc","card-skill","card-calc"]]
+    .forEach(([name, A, B]) => { const a = R[A], b = R[B]; if(a && b) edges.push({name, pts: linkPts(a, b)}); });
+
+  let sHtml = "", aHtml = "", bHtml = "", pHtml = "";
+  const ports = new Set();
+  const busYs = [];
+  edges.forEach(e => {
+    const d = roundedPath(e.pts, 10);
+    if(!d) return;
+    const isIn = e.name.startsWith("in-"), isOut = e.name.startsWith("out-");
+    sHtml += `<path class="wire-base" d="${d}"/>`;
+    aHtml += `<path class="wire-pulse" data-edge="${e.name}" pathLength="100" d="${d}"/>`;
+    const p0 = e.pts[0], pn = e.pts[e.pts.length - 1];
+    if(e.label) sHtml += `<text class="wire-label" x="${Math.round((p0[0] + pn[0]) / 2)}" y="${p0[1] - 6}" text-anchor="middle">${e.label}</text>`;
+    if(isIn || isOut) busYs.push(p0[1]);
+    if(!isOut) ports.add(`${p0[0]},${p0[1]}`);
+    if(!isIn) ports.add(`${pn[0]},${pn[1]}`);
+  });
+
+  if(busYs.length){
+    const top = Math.min(...busYs), bot = Math.max(...busYs);
+    bHtml += `<line x1="${cx}" y1="${top}" x2="${cx}" y2="${bot}" style="stroke:var(--bus)" stroke-width="1.6"/>`;
+    const marks = new Set(busYs);
+    for(let y = top; y <= bot; y += 48) marks.add(y);
+    marks.forEach(y => { bHtml += `<rect x="${cx - 4}" y="${y - 2}" width="8" height="4" class="bus-node"/>`; });
+  }
+  ports.forEach(k => { const [x, y] = k.split(","); pHtml += `<circle cx="${x}" cy="${y}" r="3.8" class="port-dot"/>`; });
+
+  staticG.innerHTML = sHtml; activeG.innerHTML = aHtml; busG.innerHTML = bHtml; portG.innerHTML = pHtml;
+  applyFiring();
+}
+
+let spineRaf = null;
+function scheduleSpineRebuild(){
+  if(spineRaf !== null) return;
+  spineRaf = requestAnimationFrame(() => {
+    spineRaf = null;
+    buildSpine();
+  });
+}
+initDraggableCards();
+buildSpine();
+window.addEventListener("resize", scheduleSpineRebuild);
+if(typeof ResizeObserver !== "undefined"){
+  const ro = new ResizeObserver(scheduleSpineRebuild);
+  document.querySelectorAll(".workspace, .left-col, .right-col").forEach(el => ro.observe(el));
+}
+
+function animateValue(el, endVal, {prefix="", suffix="", decimals=0, duration=480} = {}){
+  if(!el) return;
+  const startVal = 0;
+  const t0 = performance.now();
+  function frame(now){
+    const p = Math.min(1, (now - t0) / duration);
+    const eased = 1 - Math.pow(1 - p, 3);
+    const cur = startVal + (endVal - startVal) * eased;
+    el.textContent = prefix + cur.toFixed(decimals) + suffix;
+    if(p < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+function setStageCard(cardId, state){
+  const el = $(cardId);
+  if(!el) return;
+  el.classList.remove("active-stage","done-stage","node-ping");
+  if(state === "active"){
+    el.classList.add("active-stage","node-ping");
+  } else if(state === "done"){
+    el.classList.add("done-stage","node-ping");
+  }
+  setTimeout(() => el.classList.remove("node-ping"), 600);
+}
+
+function logMsg(mod, msg, cls=""){
+  const stream = $("logStream");
+  const ts = new Date().toTimeString().slice(0,8);
+  const div = document.createElement("div");
+  div.className = "log-row " + cls;
+  div.innerHTML = `<span class="ts">${ts}</span><span class="mod">[${esc(mod)}]</span><span>${esc(msg)}</span>`;
+  stream.appendChild(div);
+  stream.scrollTop = stream.scrollHeight;
+}
+$("clearLogBtn").onclick = () => { $("logStream").innerHTML = ""; };
+
+$("area").innerHTML = Object.entries(AREAS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
+$("presets").innerHTML = PRESETS.map((p,i)=>`<span class="chip" data-i="${i}">${esc(p[0])}</span>`).join("");
+$("scenarios").innerHTML = Object.entries(SCENARIOS).map(([k,v])=>`<span class="chip" data-k="${k}">${v.label}</span>`).join("");
+
+function setArea(k){ $("area").value=k; $("lat").value=AREAS[k][1]; $("lon").value=AREAS[k][2]; }
+function setScenario(k){
+  scenario=k;
+  document.querySelectorAll("#scenarios .chip").forEach(c=>c.classList.toggle("active",c.dataset.k===k));
+  if(k!=="custom"){ $("jobs").value=SCENARIOS[k].jobs; $("widx").value=SCENARIOS[k].idx; }
+  sliderLabels();
+  $("histNote").textContent = k==="custom"
+    ? "Single-day observation sent (no 30-day transition window)."
+    : "30-day synthetic window generated around scenario parameters.";
+}
+function sliderLabels(){
+  $("radiusV").textContent=$("radius").value+" km";
+  $("topkV").textContent=$("topk").value;
+  $("jobsV").textContent=$("jobs").value;
+  $("widxV").textContent=(+$("widx").value).toFixed(2);
+}
+document.querySelectorAll("#presets .chip").forEach(c=>c.onclick=()=>{
+  const p=PRESETS[c.dataset.i]; $("text").value=p[1]; setArea(p[2]); genWorkers();
+  document.querySelectorAll("#presets .chip").forEach(x=>x.classList.toggle("active",x===c));
+  $("asrTag").textContent = "PRESET TEXT";
+  logMsg("PRESET", `Loaded "${p[0]}" @ ${AREAS[p[2]][0]}`);
+});
+document.querySelectorAll("#scenarios .chip").forEach(c=>c.onclick=()=>setScenario(c.dataset.k));
+$("area").onchange=()=>setArea($("area").value);
+["jobs","widx"].forEach(id=>$(id).oninput=()=>{ if(scenario!=="custom") setScenario("custom"); sliderLabels(); });
+["radius","topk"].forEach(id=>$(id).oninput=sliderLabels);
+
+const NAMES=["Rahim","Karim","Jamal","Sumon","Hasan","Babul","Mizan","Rubel","Shahin","Nasir","Faruk","Alamin","Tarek","Selim"];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function offset(lat,lon,km){
+  const ang=rnd(0,2*Math.PI);
+  return [lat+(km*Math.cos(ang))/110.574, lon+(km*Math.sin(ang))/(111.32*Math.cos(lat*Math.PI/180))];
+}
+function genWorkers(){
+  const lat=+$("lat").value, lon=+$("lon").value, names=[...NAMES].sort(()=>Math.random()-.5);
+  workers=[];
+  for(let i=0;i<10;i++){
+    const trade = TRADES[i % TRADES.length];
+    const [la,lo]=offset(lat,lon,rnd(0.4,13));
+    workers.push({
+      id:`${names[i].toLowerCase()}_${trade.slice(0,4)}`,
+      trade, lat:+la.toFixed(4), lon:+lo.toFixed(4),
+      done:+rnd(0.55,0.99).toFixed(2), wage:Math.round(rnd(800,1800)/50)*50
+    });
+  }
+  renderWorkers();
+  logMsg("POOL", `Generated ${workers.length} candidate workers across 10 trades around (${lat.toFixed(3)}, ${lon.toFixed(3)})`);
+}
+function renderWorkers(){
+  $("topPool").textContent = String(workers.length).padStart(2,"0");
+  $("poolBadge").textContent = `${workers.length} NODES`;
+  $("workers").querySelector("tbody").innerHTML = workers.map((w,i)=>`<tr>
+    <td><input data-i="${i}" data-f="id" value="${esc(w.id)}" style="min-width:92px"></td>
+    <td><select data-i="${i}" data-f="trade">${TRADES.map(t=>`<option ${t===w.trade?"selected":""}>${t}</option>`).join("")}</select></td>
+    <td><input data-i="${i}" data-f="lat" type="number" step="0.0001" value="${w.lat}" style="width:74px"></td>
+    <td><input data-i="${i}" data-f="lon" type="number" step="0.0001" value="${w.lon}" style="width:74px"></td>
+    <td><input data-i="${i}" data-f="done" type="number" step="0.01" min="0" max="1" value="${w.done}" style="width:52px"></td>
+    <td><input data-i="${i}" data-f="wage" type="number" step="50" min="1" value="${w.wage}" style="width:60px"></td>
+    <td><button class="small" data-del="${i}">✕</button></td></tr>`).join("")
+    || `<tr><td colspan="7" style="color:var(--muted);padding:10px">Empty pool — generate or add workers.</td></tr>`;
+  scheduleSpineRebuild();
+}
+$("workers").addEventListener("change",e=>{
+  const t=e.target, i=t.dataset.i; if(i===undefined) return;
+  const f=t.dataset.f; workers[i][f]= (f==="id"||f==="trade") ? t.value : parseFloat(t.value);
+});
+$("workers").addEventListener("click",e=>{
+  if(e.target.dataset.del!==undefined){ workers.splice(+e.target.dataset.del,1); renderWorkers(); }
+});
+$("genW").onclick=genWorkers;
+$("clearW").onclick=()=>{workers=[];renderWorkers();logMsg("POOL","Cleared candidate pool");};
+$("addW").onclick=()=>{
+  const [la,lo]=offset(+$("lat").value,+$("lon").value,rnd(0.5,6));
+  workers.push({id:`worker_${workers.length+1}`,trade:"plumbing",lat:+la.toFixed(4),lon:+lo.toFixed(4),done:0.9,wage:1200});
+  renderWorkers();
+};
+
+function makeHistory(){
+  if(scenario==="custom") return null;
+  const s=SCENARIOS[scenario], h=[];
+  for(let i=0;i<30;i++){
+    const g=()=>(Math.random()+Math.random()+Math.random()-1.5)*2;
+    h.push([Math.max(5,+(s.jobs+g()*s.jobs*0.1).toFixed(1)), +(s.idx+g()*0.04).toFixed(3)]);
+  }
+  return h;
+}
+function payload(jobId){
+  return {
+    job_id:jobId, raw_text:$("text").value, lat:+$("lat").value, lon:+$("lon").value,
+    offered_wage:+$("wage").value, recent_daily_jobs:+$("jobs").value, recent_wage_index:+$("widx").value,
+    history:(lastHistory = makeHistory()), max_radius_km:+$("radius").value, top_k:+$("topk").value,
+    candidates:workers.map(w=>({
+      worker_id:w.id, primary_trade:w.trade, lat:w.lat, lon:w.lon,
+      completion_rate:w.done, expected_daily_wage:w.wage
+    }))
+  };
+}
+function showErr(msg){
+  const e=$("err"); e.textContent=msg; e.style.display=msg?"block":"none";
+  if(msg) logMsg("ERROR", msg.split("\n")[0], "err");
+}
+function toast(msg,ok=true){
+  const t=$("toast"); t.textContent=msg; t.style.borderColor=ok?"var(--gold-bright)":"var(--bad)";
+  t.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display="none",4200);
+}
+function errText(d){
+  if(!d) return "Unknown error";
+  if(typeof d.detail==="string") return d.detail;
+  if(Array.isArray(d.detail)) return d.detail.map(x=>`${(x.loc||[]).slice(1).join(".")}: ${x.msg}`).join("\n");
+  return JSON.stringify(d);
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+async function run(mode, {silent=false} = {}){
+  showErr("");
+  if(!$("text").value.trim()){ showErr("Please enter or transcribe a job description first."); return; }
+  lastRaw = $("text").value;
+  const btns=[$("matchBtn"),$("castBtn")]; btns.forEach(b=>b.disabled=true);
+
+  $("pipeStatusPill").innerHTML = `STATE: <b>EXECUTING</b>`;
+  setStageCard("card-ingest","active");
+  if(!silent) fireEdges(["in-ing","in-mkt","in-pool","out-ev"], 1000);
+  logMsg("GRAPH", `Starting ${mode === "broadcast" ? "BROADCAST" : "DRY-RUN"} graph execution…`);
+
+  const t0=performance.now();
+  try{
+    const jobId = mode==="broadcast" ? "job_"+Date.now().toString(36) : null;
+    const url = mode==="broadcast" ? "/api/v1/broadcast_job" : "/api/v1/match";
+    const r = await fetch(url,{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(payload(jobId))
+    });
+    const d = await r.json().catch(()=>null);
+    if(!r.ok){
+      $("pipeStatusPill").innerHTML = `STATE: <b>ERROR ${r.status}</b>`;
+      setStageCard("card-ingest","");
+      showErr(`Request failed (${r.status})\n`+errText(d));
+      return;
+    }
+    d.roundtrip_ms = Math.round(performance.now()-t0);
+    lastRes=d; lastMode=mode; lastJobId = mode==="broadcast" ? d.job_id : null;
+
+    setStageCard("card-ingest","done");
+    setStageCard("card-cue","done");
+    setStageCard("card-nb","active");
+    if(!silent) fireEdges(["ev-nb","out-nb"], 800);
+    logMsg("NB", `Trade -> ${d.predicted_trade} (${pct(d.trade_confidence)})`, "ok");
+    if(!silent) await wait(120);
+
+    setStageCard("card-nb","done");
+    setStageCard("card-hmm","active");
+    if(!silent) fireEdges(["nb-hmm"], 800);
+    logMsg("HMM", `Regime -> ${d.market_regime} (surge=${pct(d.market_surge_probability)})`);
+    if(!silent) await wait(120);
+
+    setStageCard("card-hmm","done");
+    setStageCard("card-guard","active");
+    if(!silent) fireEdges(["hmm-guard"], 800);
+    logMsg("GUARD", `Legitimacy=${pct(d.guardrail.legitimacy_score)} (${d.guardrail.verdict})`, d.guardrail.verdict === "legitimate" ? "ok" : "err");
+    if(!silent) await wait(120);
+
+    setStageCard("card-guard","done");
+    setStageCard("card-geo","active");
+    if(!silent) fireEdges(["guard-geo","out-geo","geo-gbdt"], 900);
+    setStageCard("card-gbdt","active");
+    setStageCard("card-skill","active");
+    setStageCard("card-calc","active");
+    logMsg("GBDT+KNN", `Ranked ${d.in_radius_count} workers, ${d.skill_gap_recommendations.length} skill-gap tips (${d.latency_ms}ms)`, "ok");
+
+    render(d);
+    if(!silent){ fireEdges(["gbdt-skill","skill-calc"], 900); await wait(220); }
+    ["card-geo","card-gbdt","card-skill","card-calc"].forEach(id => setStageCard(id,"done"));
+    $("pipeStatusPill").innerHTML = `STATE: <b>LOCKED (${d.latency_ms}ms)</b>`;
+    $("topLat").textContent = `${d.latency_ms} ms`;
+  }catch(e){
+    $("pipeStatusPill").innerHTML = `STATE: <b>OFFLINE</b>`;
+    showErr("Cannot reach the API: "+e.message);
+  }
+  finally{ btns.forEach(b=>b.disabled=false); }
+}
+$("matchBtn").onclick=()=>run("match");
+$("castBtn").onclick=()=>run("broadcast");
+document.addEventListener("keydown",e=>{ if(e.ctrlKey&&e.key==="Enter") run("match"); });
+
+$("transcribeBtn").onclick = async () => {
+  const fileInput = $("audioFile");
+  if (!fileInput.files.length) {
+    toast("Select an audio file first.", false);
+    return;
+  }
+  const file = fileInput.files[0];
+  const formData = new FormData();
+  formData.append("file", file);
+
+  setAudioState("transcribing", file, "WHISPER DECODING…");
+  $("pipeStatusPill").innerHTML = `STATE: <b>ASR STREAMING</b>`;
+  setStageCard("card-ingest","active");
+  triggerWireBurst(2600);
+  logMsg("WHISPER", `Streaming ${file.name} -> /api/v1/transcribe-audio (beam=3)`);
+
+  try {
+    const res = await fetch("/api/v1/transcribe-audio", { method: "POST", body: formData });
+    const data = await res.json().catch(()=>null);
+    if (!res.ok) {
+      toast("ASR failed: " + errText(data), false);
+      logMsg("WHISPER", errText(data), "err");
+      setAudioState("loaded", file, "ASR ERROR");
+      setStageCard("card-ingest","");
+      $("pipeStatusPill").innerHTML = `STATE: <b>ASR ERROR</b>`;
+      return;
+    }
+    document.querySelectorAll("#presets .chip").forEach(x => x.classList.remove("active"));
+    $("text").value = data.transcript;
+    $("text").classList.add("asr-flash");
+    setTimeout(() => $("text").classList.remove("asr-flash"), 900);
+    setAudioState("loaded", file, "DECODED · DONE");
+    $("asrTag").textContent = "ASR TRANSCRIPT";
+    toast(`Transcribed (${data.asr_model || "whisper"}): ${data.filename}`);
+    logMsg("WHISPER", `Decoded [${data.asr_model || "whisper"}]: "${data.transcript}"`, "ok");
+    run("match");
+  } catch (err) {
+    toast("ASR error: " + err.message, false);
+    logMsg("WHISPER", err.message, "err");
+    setAudioState("loaded", file, "ASR FAILED");
+    setStageCard("card-ingest","");
+    $("pipeStatusPill").innerHTML = `STATE: <b>ASR FAILED</b>`;
+  }
+};
+
+const pct=x=>(x*100).toFixed(0)+"%";
+const REG_COL=["#5b9bff","#7d7970","#e0a946"];
+
+function renderCalcInspector(d, workerRow){
+  const g = d.guardrail || {};
+  const wAdv = d.wage_advice || {};
+  const band = Array.isArray(wAdv.fair_band) ? wAdv.fair_band : [0, 0];
+  const offered = +$("wage").value || 0;
+  const radiusKm = +$("radius").value || 8;
+  const probsSorted = Object.values(d.trade_probabilities || {}).sort((a,b) => b - a);
+  const top1 = probsSorted[0] ?? d.trade_confidence ?? 0;
+  const top2 = probsSorted[1] ?? 0;
+  const margin = top1 - top2;
+
+  $("nbMath").innerHTML = `<b>log P(c|x) ∝ log P(c) + Σ w_i·log P(f_i|c)</b> · Δp=${(margin*100).toFixed(1)}%`;
+  $("hmmMath").innerHTML = `<b>obs=[${+$("jobs").value}, ${(+$("widx").value).toFixed(2)}]</b> · P(Peak)=${pct(d.market_surge_probability || 0)}`;
+  $("guardMath").innerHTML = `<b>legit = LGBM + Heur</b> · wage=${offered} vs [${band[0]}–${band[1]}]`;
+  $("geoMath").innerHTML = `<b>d ≤ ${radiusKm} km</b> · in=${d.in_radius_count} / out=${(d.excluded_workers||[]).length}`;
+
+  if(workerRow){
+    $("calcSelectedTag").textContent = `#${workerRow.rank} ${workerRow.worker_id.toUpperCase()}`;
+    const wageDiff = workerRow.expected_daily_wage - offered;
+    const gapRec = (d.skill_gap_recommendations || []).find(s => s.worker_id === workerRow.worker_id);
+    const boostStr = gapRec ? ` (+${gapRec.projected_score_boost.toFixed(3)} est. boost)` : "";
+    $("calcWorkerTrace").textContent =
+`worker      : ${workerRow.worker_id} (rank #${workerRow.rank})
+trade_match : ${workerRow.trade_match} (${workerRow.primary_trade} vs ${d.predicted_trade})
+distance_km : ${workerRow.distance_km} km (rel=${workerRow.reliability_state}, done=${pct(workerRow.completion_rate)})
+wage_delta  : exp=${workerRow.expected_daily_wage} - off=${offered} = ${wageDiff >= 0 ? "+" : "-"}${Math.abs(wageDiff)} BDT
+fit_score   : ${workerRow.fit_score.toFixed(4)}
+accept_prob : ${workerRow.acceptance_probability.toFixed(4)}
+compat_score: ${workerRow.compatibility_score.toFixed(4)}${boostStr}`;
+  } else {
+    $("calcSelectedTag").textContent = "NO WORKER IN RADIUS";
+    $("calcWorkerTrace").textContent = `No candidates within ${radiusKm} km of (${+$("lat").value}, ${+$("lon").value}).`;
+  }
+
+  $("calcGuardTrace").textContent =
+`legitimacy  : ${((g.legitimacy_score||0)*100).toFixed(2)}%
+scam_risk   : ${((g.scam_risk||0)*100).toFixed(2)}% (1 - legitimacy)
+verdict     : ${g.verdict || "--"} | flags: ${(g.flags && g.flags.length) ? g.flags.join(", ") : "none"}
+offered_wage: ${offered} BDT (${wAdv.verdict || "--"})
+fair_band   : [${band[0]}, ${band[1]}] BDT`;
+
+  $("calcModelTrace").textContent =
+`predicted   : ${d.predicted_trade} (conf=${((d.trade_confidence||0)*100).toFixed(1)}%, Δp=${(margin*100).toFixed(1)}%)
+low_conf    : ${Boolean(d.low_confidence)} (threshold < 50.0%)
+hmm_regime  : ${d.market_regime} (${d.history_days_used}d window)
+surge_prob  : ${((d.market_surge_probability||0)*100).toFixed(1)}%
+latency     : ${d.latency_ms} ms (api) / ${d.roundtrip_ms || d.latency_ms} ms (rtt)`;
+}
+
+function render(d){
+  $("nbTag").textContent = pct(d.trade_confidence) + " CONF";
+  $("heroTrade").textContent = d.predicted_trade.toUpperCase();
+  animateValue($("heroTradeConf"), d.trade_confidence * 100, {prefix:"posterior confidence: ", suffix:"%", decimals:1});
+  $("probs").innerHTML = Object.entries(d.trade_probabilities).map(([t,p])=>
+    `<div class="pbar"><span>${esc(t)}</span><div class="bar ${t===d.predicted_trade?"good":""}"><i style="width:${p*100}%"></i></div><span>${pct(p)}</span></div>`).join("");
+  $("lowconf").innerHTML = d.low_confidence
+    ? `<span class="badge warn">LOW CONFIDENCE — CLARIFY INTENT</span>` : "";
+
+  const regs=Object.entries(d.regime_probabilities);
+  $("hmmTag").textContent = `${d.history_days_used}D WINDOW`;
+  $("heroRegime").textContent = d.market_regime.toUpperCase();
+  animateValue($("heroSurge"), d.market_surge_probability * 100, {prefix:"surge posterior: ", suffix:"%", decimals:1});
+  drawRegime(d);
+  $("hmmKv").innerHTML = `
+    <div class="kv"><span>History Window</span><span>${d.history_days_used} days</span></div>
+    <div class="kv"><span>Wage Index</span><span>${d.market_wage_index}x</span></div>
+    <div class="kv"><span>Wage Verdict</span><span>${esc(d.wage_advice.verdict)}</span></div>`;
+
+  const g = d.guardrail;
+  const gCls = g.verdict === "legitimate" ? "good" : g.verdict === "caution" ? "warn" : "bad";
+  $("guardTag").textContent = g.verdict.toUpperCase();
+  animateValue($("heroLegit"), g.legitimacy_score * 100, {suffix:"%", decimals:1});
+  updateGauge(g);
+  $("heroGuardSub").textContent = `${d.notified_workers_count} top-k notified · band ${d.wage_advice.fair_band[0]}–${d.wage_advice.fair_band[1]}`;
+  $("guardKv").innerHTML = `
+    <div class="kv"><span>Guardrail</span><span class="badge ${gCls}">${esc(g.verdict)}</span></div>
+    <div class="kv"><span>Scam Risk</span><span>${pct(g.scam_risk)}</span></div>
+    <div class="kv"><span>Flags</span><span>${g.flags.length ? esc(g.flags.join(", ")) : "none"}</span></div>`;
+
+  $("geoTag").textContent = `${$("radius").value} KM`;
+  drawMap(d);
+
+  const canAccept = lastMode==="broadcast";
+  if(d.ranked_workers.length){
+    if(!selectedWorkerId || !d.ranked_workers.some(x => x.worker_id === selectedWorkerId)){
+      selectedWorkerId = d.ranked_workers[0].worker_id;
+    }
+  } else {
+    selectedWorkerId = null;
+  }
+
+  $("gbdtTag").textContent = `${d.ranked_workers.length} DUAL-SCORED`;
+  $("ranked").querySelector("tbody").innerHTML = d.ranked_workers.map((r,idx)=>`<tr data-wid="${esc(r.worker_id)}" class="row-anim ${r.worker_id===selectedWorkerId?"selected-row":""}" style="animation-delay:${Math.min(idx*35,350)}ms">
+    <td>${String(r.rank).padStart(2,"0")}</td>
+    <td><b>${esc(r.worker_id)}</b></td>
+    <td>${esc(r.primary_trade)} <span class="badge">${esc(r.reliability_state)}</span> ${r.trade_match?'<span class="badge good">MATCH</span>':''}</td>
+    <td>${r.distance_km} km</td>
+    <td>${r.expected_daily_wage}</td>
+    <td>Fit ${pct(r.fit_score)} · Acc ${pct(r.acceptance_probability)}</td>
+    <td style="min-width:105px"><div class="bar ${r.notified?"good":""}"><i style="width:${r.compatibility_score*100}%"></i></div>${r.compatibility_score.toFixed(4)}</td>
+    <td>${r.notified ? (canAccept ? `<button class="small primary" data-acc="${esc(r.worker_id)}">Accept</button>` : '<span class="badge good">TOP-K</span>') : ""}</td></tr>`).join("")
+    || `<tr><td colspan="8" style="color:var(--muted);padding:16px;text-align:center">No workers inside ${$("radius").value} km radius.</td></tr>`;
+  $("excluded").textContent = d.excluded_workers.length
+    ? "EXCLUDED (> RADIUS): " + d.excluded_workers.map(e=>`${e.worker_id} (${e.distance_km}km)`).join(" · ") : "ALL POOL CANDIDATES WITHIN RADIUS";
+
+  $("skillTag").textContent = `${d.skill_gap_recommendations.length} GAPS`;
+  $("skillGapList").innerHTML = d.skill_gap_recommendations.length
+    ? d.skill_gap_recommendations.map(s => `<div class="sg-item">
+        <b>${esc(s.worker_id)}</b> (${esc(s.primary_trade)}) · cos=${s.cosine_similarity.toFixed(2)} ·
+        <span class="badge warn">+${s.projected_score_boost.toFixed(3)} BOOST</span><br>
+        <span>${esc(s.recommendation)}</span>
+      </div>`).join("")
+    : `<div style="color:var(--good)">All in-radius candidates match the target trade or no bridging skill gaps detected.</div>`;
+
+  const scores = d.ranked_workers.length ? d.ranked_workers.map(r => r.compatibility_score) : [0.1,0.15,0.2,0.12];
+  $("histPeakTag").textContent = d.ranked_workers.length ? `TOP SCORE ${d.ranked_workers[0].compatibility_score.toFixed(3)}` : "NO MATCHES";
+  $("scoreHist").innerHTML = scores.map((s, idx) =>
+    `<i class="${idx < d.notified_workers_count ? "hi" : ""}" style="height:${Math.max(8, Math.round(s * 100))}%" title="Score ${s.toFixed(4)}"></i>`
+  ).join("");
+
+  const activeWorker = d.ranked_workers.find(x => x.worker_id === selectedWorkerId) || d.ranked_workers[0] || null;
+  renderCalcInspector(d, activeWorker);
+  renderCues(d);
+  renderStageBar(d);
+
+  scheduleSpineRebuild();
+}
+
+$("ranked").addEventListener("click",async e=>{
+  const accBtn = e.target.closest("button[data-acc]");
+  if(accBtn){
+    const id = accBtn.dataset.acc;
+    if(!id || !lastJobId) return;
+    const r = await fetch("/api/v1/accept_job",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({job_id:lastJobId,worker_id:id})});
+    const d = await r.json().catch(()=>null);
+    toast(r.ok ? d.message : `${r.status}: ${errText(d)}`, r.ok);
+    logMsg("DISPATCH", r.ok ? d.message : errText(d), r.ok ? "ok" : "err");
+    return;
+  }
+  const row = e.target.closest("tr[data-wid]");
+  if(row && lastRes){
+    selectedWorkerId = row.dataset.wid;
+    render(lastRes);
+    setStageCard("card-calc","node-ping");
+    setTimeout(() => $("card-calc").classList.remove("node-ping"), 600);
+  }
+});
+
+function drawMap(d){
+  const c = 180, R = 145, km = +$("radius").value, scale = R / km, lat0 = +$("lat").value, lon0 = +$("lon").value;
+  const info = {}; d.ranked_workers.forEach(r => info[r.worker_id] = r);
+  const ring = (rad, dash) =>
+    `<circle cx="${c}" cy="${c}" r="${rad}" fill="none" style="stroke:var(--line-bright)" opacity=".7"${dash ? ' stroke-dasharray="2 4"' : ""}/>`;
+  let s = `<rect width="360" height="360" rx="4" style="fill:#030304;stroke:var(--line)"/>
+    <circle cx="${c}" cy="${c}" r="${R}" style="fill:rgba(var(--acc-rgb),.07);stroke:var(--gold-bright)" stroke-dasharray="4 4"/>
+    ${ring(R * 0.75, true)}${ring(R / 2, false)}${ring(R / 4, true)}
+    <line x1="${c}" y1="16" x2="${c}" y2="344" style="stroke:var(--line-bright)" opacity=".6"/>
+    <line x1="16" y1="${c}" x2="344" y2="${c}" style="stroke:var(--line-bright)" opacity=".6"/>
+    <g class="radar-sweep" style="pointer-events:none">
+      <path d="M180 180 L325 180 A145 145 0 0 0 291 87 Z" style="fill:rgba(var(--acc-rgb),.07)"/>
+      <path d="M180 180 L325 180 A145 145 0 0 0 310 116 Z" style="fill:rgba(var(--acc-rgb),.08)"/>
+      <path d="M180 180 L325 180 A145 145 0 0 0 322 150 Z" style="fill:rgba(var(--acc-rgb),.10)"/>
+      <line x1="180" y1="180" x2="325" y2="180" style="stroke:var(--gold-bright)" stroke-width="1.6"/>
+    </g>
+    <text x="${c + R / 2 + 3}" y="${c - 3}">${(km / 2).toFixed(1)}km</text>
+    <text x="${c + R - 32}" y="${c - 3}">${km}km</text>
+    <text x="${c}" y="12" text-anchor="middle">N</text>`;
+
+  workers.forEach(w => {
+    const dx = (w.lon - lon0) * 111.32 * Math.cos(lat0 * Math.PI / 180), dy = (w.lat - lat0) * 110.574;
+    let px = dx * scale, py = dy * scale;
+    const len = Math.hypot(px, py), maxLen = R * 1.18;
+    if(len > maxLen){ px *= maxLen / len; py *= maxLen / len; }
+    const x = c + px, y = c - py, r = info[w.id];
+    const tip = `<title>${esc(w.id)} · ${esc(w.trade)}${r ? ` · score ${r.compatibility_score}` : " · outside radius"}</title>`;
+    const wid = esc(w.id);
+    if(!r){
+      s += `<g class="rdot" data-wid="${wid}"><circle cx="${x}" cy="${y}" r="4.5" fill="none" stroke="#5e5a52" stroke-width="1.3"/>${tip}</g>`;
+    } else if(r.notified){
+      s += `<g class="rdot" data-wid="${wid}">
+        <circle cx="${x}" cy="${y}" r="8.5" fill="none" style="stroke:var(--good)"><animate attributeName="r" values="8.5;19" dur="1.9s" repeatCount="indefinite"/><animate attributeName="opacity" values=".85;0" dur="1.9s" repeatCount="indefinite"/></circle>
+        <circle cx="${x}" cy="${y}" r="8.5" fill="#42d392"/>
+        <text x="${x}" y="${y + 3.5}" text-anchor="middle" style="fill:#030304;font-weight:700">${r.rank}</text>${tip}</g>`;
+    } else {
+      s += `<g class="rdot" data-wid="${wid}"><circle cx="${x}" cy="${y}" r="5.5" style="fill:var(--gold-bright)"/>${tip}</g>`;
+    }
+    if(r && w.id === selectedWorkerId){
+      s += `<circle cx="${x}" cy="${y}" r="13.5" fill="none" style="stroke:var(--gold-bright);pointer-events:none" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+    }
+  });
+
+  s += `<circle cx="${c}" cy="${c}" r="6" fill="none" style="stroke:var(--gold-bright)"><animate attributeName="r" values="6;22" dur="2.2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="2.2s" repeatCount="indefinite"/></circle>
+    <path d="M${c} ${c - 9} L${c + 8} ${c} L${c} ${c + 9} L${c - 8} ${c} Z" style="fill:var(--gold-bright)"><title>Job Site</title></path>`;
+  $("map").innerHTML = s;
+}
+
+async function loadMeta(){
+  try{
+    const h=await (await fetch("/api/v1/health")).json();
+    $("status").textContent = h.models_loaded
+      ? `ONLINE · MODELS${h.whisper_model ? " + ASR" : ""}`
+      : "API UP · MODELS MISSING";
+    $("status").className = "pill "+(h.models_loaded?"ok":"bad");
+    logMsg("SYS", `Connected to FastAPI v${h.version} (models=${h.models_loaded}, asr=${h.whisper_model || h.whisper_loaded})`, h.models_loaded?"ok":"err");
+    if(h.models_loaded){
+      const m=await (await fetch("/api/v1/metrics")).json(); renderMetrics(m);
+      await run("match", {silent:true});
+    } else $("metrics").textContent="Run training scripts first.";
+  }catch(e){
+    $("status").textContent="API OFFLINE"; $("status").className="pill bad";
+    logMsg("SYS", "FastAPI endpoint unreachable", "err");
+  }
+}
+function renderMetrics(m){
+  const c=m.classifier,h=m.hmm,r=m.ranker,g=r.gbdt, hl=c.handlabeled, gd=m.guardrail;
+  const row=(name,val,target,ok)=>`<tr><td>${name}</td><td><b>${val}</b></td><td>${target}</td>
+    <td>${ok===null?'<span class="badge">N/A</span>':ok?'<span class="badge good">MET</span>':'<span class="badge bad">MISS</span>'}</td></tr>`;
+  $("metrics").innerHTML = `<table><thead><tr><th>Metric</th><th>Value</th><th>Target</th><th>Status</th></tr></thead><tbody>
+    ${row("Classifier Macro-F1",c.holdout_macro_f1,"≥ 0.88",c.holdout_macro_f1>=0.88)}
+    ${hl?row("NB Macro-F1 (hand-labeled)",hl.macro_f1,"≥ 0.88",hl.macro_f1>=0.88):""}
+    ${row("HMM Accuracy (30d online)",h.online_30d_window_accuracy,"≥ 0.82",h.online_30d_window_accuracy>=0.82)}
+    ${gd?row("Guardrail AUC",gd.holdout_auc,"≥ 0.85",gd.holdout_auc>=0.85):""}
+    ${row("GBDT Hit-Rate@3",g.hit_rate_at_3,"≥ 0.75",g.hit_rate_at_3>=0.75)}
+    ${row("GBDT MRR / ROC-AUC",`${g.mrr} / ${r.holdout_auc}`,"-",null)}
+    </tbody></table>`;
+}
+
+/* ===================== UI ENHANCEMENTS ===================== */
+
+/* ---- themes ---- */
+const THEMES = [
+  {k:"gold",    c:"#e0a946", n:"Astra Gold"},
+  {k:"cyan",    c:"#2bc4e4", n:"Cyan Grid"},
+  {k:"violet",  c:"#a07bff", n:"Violet Ion"},
+  {k:"crimson", c:"#ff5d73", n:"Crimson Ops"},
+];
+function setTheme(k, {silent = false} = {}){
+  if(!THEMES.some(t => t.k === k)) k = "gold";
+  document.documentElement.dataset.theme = k;
+  document.querySelectorAll("#themeDots .tdot").forEach(d => d.classList.toggle("on", d.dataset.k === k));
+  try{ localStorage.setItem("lh-theme", k); }catch(_){}
+  if(!silent) logMsg("THEME", `Switched to ${THEMES.find(t => t.k === k).n}`, "ok");
+}
+$("themeDots").innerHTML = THEMES.map(t =>
+  `<span class="tdot" role="button" tabindex="0" title="${t.n}" data-k="${t.k}" style="--c:${t.c};background:${t.c}"></span>`).join("");
+$("themeDots").addEventListener("click", e => { const d = e.target.closest(".tdot"); if(d) setTheme(d.dataset.k); });
+$("themeDots").addEventListener("keydown", e => {
+  const d = e.target.closest(".tdot");
+  if(d && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); setTheme(d.dataset.k); }
+});
+
+/* ---- evidence trace (which tokens drove the classifier) ---- */
+const tradeColor = t => `hsl(${(Math.max(0, TRADES.indexOf(t)) * 36 + 18)} 85% 64%)`;
+const reEsc = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function markCues(text, cues){
+  const low = text.toLowerCase();
+  const ranges = [];
+  cues.forEach(c => {
+    const needle = String(c.cue).toLowerCase();
+    if(!needle) return;
+    if(c.word){
+      const re = new RegExp(`(?<![\\p{L}\\p{N}_])${reEsc(needle)}(?![\\p{L}\\p{N}_])`, "giu");
+      let m;
+      while((m = re.exec(text)) !== null) ranges.push([m.index, m.index + m[0].length, c.trade]);
+    } else {
+      let i = low.indexOf(needle);
+      while(i !== -1){ ranges.push([i, i + needle.length, c.trade]); i = low.indexOf(needle, i + needle.length); }
+    }
+  });
+  ranges.sort((a, b) => a[0] - b[0] || (b[1] - b[0]) - (a[1] - a[0]));
+  let out = "", pos = 0;
+  ranges.forEach(([st, en, t]) => {
+    if(st < pos) return;
+    out += esc(text.slice(pos, st)) + `<mark class="cue" style="--c:${tradeColor(t)}" title="${esc(t)}">${esc(text.slice(st, en))}</mark>`;
+    pos = en;
+  });
+  return out + esc(text.slice(pos));
+}
+
+const SOURCE_LABEL = {
+  tfidf_nb:["TF-IDF + NAIVE BAYES","good"],
+  banglishbert_blend:["NB + BANGLISHBERT BLEND","good"],
+  banglishbert:["BANGLISHBERT","good"],
+  plumbing_cue:["RULE OVERRIDE · PLUMBING","warn"],
+  cleaning_sanitation_cue:["RULE OVERRIDE · CLEANING","warn"],
+  carpentry_cue:["RULE OVERRIDE · CARPENTRY","warn"],
+  device_repair_cue:["RULE OVERRIDE · DEVICE REPAIR","warn"],
+  keyword_fallback:["KEYWORD FALLBACK (NO MODELS)","bad"],
+};
+function renderCues(d){
+  const ex = d.explain || {};
+  const cues = ex.cues || [];
+  const raw = lastRaw || "";
+  $("cueRawTxt").style.color = "";
+  $("cueRawTxt").innerHTML = raw.trim() ? markCues(raw, cues) : "";
+  const norm = ex.normalized_text || "";
+  const showNorm = norm.trim() && norm.trim().toLowerCase() !== raw.trim().toLowerCase();
+  $("cueNorm").style.display = showNorm ? "" : "none";
+  if(showNorm) $("cueNormTxt").innerHTML = markCues(norm, cues);
+
+  const [lbl, cls] = SOURCE_LABEL[ex.source] || [String(ex.source || "unknown").toUpperCase(), ""];
+  const trades = [...new Set(cues.map(c => c.trade))];
+  const legend = trades.map(t => {
+    const col = tradeColor(t);
+    return `<span class="badge" style="color:${col};border-color:${col}">${esc(t)} ×${cues.filter(c => c.trade === t).length}</span>`;
+  }).join(" ");
+  const verdict = (ex.overridden && ex.nb_trade)
+    ? `<span>classifier said <b style="color:var(--gold-bright)">${esc(ex.nb_trade)}</b> (${pct(ex.nb_confidence || 0)}) → final <b style="color:var(--gold-bright)">${esc(d.predicted_trade)}</b></span>`
+    : "";
+  $("cueMeta").innerHTML = `<span class="badge ${cls}">${esc(lbl)}</span>` +
+    (legend || `<span>no rule cues matched · decision came from the learned model</span>`) + verdict;
+  $("cueTag").textContent = cues.length ? `${cues.length} CUE${cues.length > 1 ? "S" : ""} MATCHED` : "MODEL ONLY";
+}
+
+/* ---- guardrail gauge ---- */
+const GAUGE = {cx:100, cy:100, r:80};
+const gPt = (f, r = GAUGE.r) => { const a = Math.PI * (1 - f); return [GAUGE.cx + r * Math.cos(a), GAUGE.cy - r * Math.sin(a)]; };
+const gArc = (f1, f2, r = GAUGE.r) => {
+  const [x1, y1] = gPt(f1, r), [x2, y2] = gPt(f2, r);
+  return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+};
+function initGauge(){
+  const zones = [[0, .45, "var(--bad)"], [.45, .75, "var(--warn)"], [.75, 1, "var(--good)"]];
+  $("gauge").innerHTML =
+    zones.map(([a, b, col]) => `<path class="g-track" d="${gArc(a + .004, b - .004)}" style="stroke:${col};opacity:.3"/>`).join("") +
+    `<path id="gFill" class="g-track" d="${gArc(0, .002, 66)}" style="stroke:var(--good);stroke-width:4"/>` +
+    `<g class="g-needle" id="gNeedle"><line x1="100" y1="100" x2="100" y2="32" stroke="var(--gold-bright)" stroke-width="2" stroke-linecap="round"/>` +
+    `<circle cx="100" cy="100" r="5" fill="#050507" stroke="var(--gold-bright)" stroke-width="2"/></g>` +
+    `<text x="14" y="112" style="font-size:9px">RISK</text><text x="186" y="112" text-anchor="end" style="font-size:9px">SAFE</text>`;
+}
+function updateGauge(g){
+  const L = Math.max(0, Math.min(1, +g.legitimacy_score || 0));
+  const col = g.verdict === "legitimate" ? "var(--good)" : g.verdict === "caution" ? "var(--warn)" : "var(--bad)";
+  const needle = $("gNeedle"), fill = $("gFill");
+  if(needle) needle.style.transform = `rotate(${-90 + 180 * L}deg)`;
+  if(fill){ fill.setAttribute("d", gArc(0, Math.max(L, .002), 66)); fill.style.stroke = col; }
+  const threat = g.verdict === "high_risk";
+  const was = document.documentElement.classList.contains("threat");
+  document.documentElement.classList.toggle("threat", threat);
+  if(threat && !was){
+    const card = $("card-guard");
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    setTimeout(() => card.classList.remove("shake"), 500);
+    toast("High-risk listing detected", false);
+  }
+}
+
+/* ---- HMM state nodes + jobs sparkline ---- */
+function drawRegime(d){
+  const P = d.regime_probabilities || {};
+  const nodes = [["low_demand","LOW",44,"#5b9bff"], ["normal","NORMAL",120,"#9a958a"], ["peak_surge","PEAK",196,"var(--gold)"]];
+  const cy = 34;
+  let s = `<path d="M44 ${cy} Q120 ${cy - 30} 196 ${cy}" fill="none" style="stroke:var(--line-bright)" stroke-dasharray="3 4"/>
+    <line x1="44" y1="${cy}" x2="196" y2="${cy}" style="stroke:var(--line-bright)" stroke-width="1.2"/>`;
+  nodes.forEach(([k, label, x, col]) => {
+    const p = +P[k] || 0, active = k === d.market_regime, r = 11 + 14 * p;
+    s += `<g><circle cx="${x}" cy="${cy}" r="${r.toFixed(1)}" style="fill:${active ? col : "#050507"};stroke:${col};stroke-width:1.6${active ? `;filter:drop-shadow(0 0 7px ${col})` : ""}"><title>${label} ${pct(p)}</title></circle>`;
+    if(active) s += `<circle cx="${x}" cy="${cy}" r="${r.toFixed(1)}" fill="none" style="stroke:${col}"><animate attributeName="r" values="${r.toFixed(1)};${(r + 11).toFixed(1)}" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".8;0" dur="1.8s" repeatCount="indefinite"/></circle>`;
+    s += `<text x="${x}" y="${cy + 3.5}" text-anchor="middle" style="font-size:9.5px;font-weight:700;fill:${active ? "#060503" : "var(--ink)"}">${Math.round(p * 100)}%</text>
+      <text x="${x}" y="${(cy + r + 13).toFixed(1)}" text-anchor="middle" style="font-size:9px;fill:${active ? col : "var(--muted)"}">${label}</text></g>`;
+  });
+  const H = lastHistory && lastHistory.length > 1 ? lastHistory.map(h => h[0]) : null;
+  const base = 106, top = 86;
+  s += `<text x="8" y="80" style="font-size:8.5px">JOBS / DAY · ${H ? H.length + "D WINDOW" : "SINGLE OBSERVATION"}</text>`;
+  if(H){
+    const mn = Math.min(...H), mx = Math.max(...H), span = Math.max(mx - mn, 1);
+    const pts = H.map((v, i) => [8 + i * (224 / (H.length - 1)), base - (v - mn) / span * (base - top)]);
+    const line = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+    const last = pts[pts.length - 1];
+    s += `<polygon points="8,${base} ${line} 232,${base}" style="fill:rgba(var(--acc-rgb),.12)"/>
+      <polyline points="${line}" fill="none" style="stroke:var(--gold-bright)" stroke-width="1.4" stroke-linejoin="round"/>
+      <circle cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}" r="2.8" style="fill:var(--gold-bright)"/>`;
+  } else {
+    s += `<line x1="8" y1="96" x2="232" y2="96" style="stroke:var(--line-bright)" stroke-dasharray="2 4"/>`;
+  }
+  $("hmmSvg").innerHTML = s;
+}
+
+/* ---- per-stage latency strip ---- */
+const STAGES = [["classify","Classify"], ["regime","HMM"], ["geo_rank","Geo + Rank"], ["guardrail","Guardrail"]];
+function renderStageBar(d){
+  const bar = $("stageBar");
+  if(!bar.children.length){
+    bar.innerHTML = STAGES.map(([k, label]) => `<div class="stg" data-k="${k}"><b>${label}</b><em>--</em></div>`).join("") +
+      `<div class="stg total"><b>Total</b><em>--</em></div>`;
+  }
+  const t = d ? (d.stage_timings_ms || {}) : {};
+  const vals = STAGES.map(([k]) => +t[k] || 0);
+  const mx = Math.max(...vals, 0.001);
+  STAGES.forEach(([k], i) => {
+    const el = bar.querySelector(`[data-k="${k}"]`);
+    el.style.flexGrow = d ? String(Math.max(vals[i], mx * 0.15)) : "1";
+    el.style.setProperty("--fill", d ? String(vals[i] / mx) : "0");
+    el.querySelector("em").textContent = d && t[k] !== undefined ? `${vals[i].toFixed(1)} ms` : "--";
+  });
+  bar.querySelector(".total em").textContent = d ? `${d.latency_ms} ms` : "--";
+}
+
+/* ---- radar <-> table cross highlight ---- */
+function hlWorker(id, on){
+  document.querySelectorAll("#map .rdot").forEach(g => { if(g.dataset.wid === id) g.classList.toggle("hl", on); });
+  document.querySelectorAll("#ranked tbody tr[data-wid]").forEach(tr => { if(tr.dataset.wid === id) tr.classList.toggle("row-hl", on); });
+}
+$("ranked").addEventListener("mouseover", e => { const tr = e.target.closest("tr[data-wid]"); if(tr) hlWorker(tr.dataset.wid, true); });
+$("ranked").addEventListener("mouseout",  e => { const tr = e.target.closest("tr[data-wid]"); if(tr) hlWorker(tr.dataset.wid, false); });
+$("map").addEventListener("mouseover", e => { const g = e.target.closest(".rdot"); if(g) hlWorker(g.dataset.wid, true); });
+$("map").addEventListener("mouseout",  e => { const g = e.target.closest(".rdot"); if(g) hlWorker(g.dataset.wid, false); });
+$("map").addEventListener("click", e => {
+  const g = e.target.closest(".rdot");
+  if(g && lastRes && lastRes.ranked_workers.some(r => r.worker_id === g.dataset.wid)){
+    selectedWorkerId = g.dataset.wid; render(lastRes);
+  }
+});
+
+/* ---- command palette (Ctrl/Cmd + K) ---- */
+let palSel = 0, palItems = [];
+function paletteCommands(){
+  const cmds = [];
+  PRESETS.forEach((p, i) => cmds.push({g:"Preset", t:p[0], s:p[1], run:() => document.querySelector(`#presets .chip[data-i="${i}"]`).click()}));
+  cmds.push({g:"Run", t:"Execute graph (dry run)", run:() => run("match")});
+  cmds.push({g:"Run", t:"Broadcast job", run:() => run("broadcast")});
+  cmds.push({g:"Pool", t:"Generate workers", run:() => genWorkers()});
+  Object.keys(SCENARIOS).filter(k => k !== "custom").forEach(k =>
+    cmds.push({g:"Market", t:`Scenario: ${SCENARIOS[k].label}`, run:() => setScenario(k)}));
+  cmds.push({g:"Canvas", t:"Reset layout", run:() => $("resetLayoutBtn").click()});
+  cmds.push({g:"Canvas", t:"Clear log", run:() => $("clearLogBtn").click()});
+  THEMES.forEach(t => cmds.push({g:"Theme", t:t.n, run:() => setTheme(t.k)}));
+  return cmds;
+}
+function drawPalette(){
+  $("palList").innerHTML = palItems.map((c, i) =>
+    `<div class="pal-item ${i === palSel ? "sel" : ""}" data-i="${i}"><span>${esc(c.t)}${c.s ? ` <span style="color:var(--muted)">· ${esc(c.s.slice(0, 40))}</span>` : ""}</span><small>${esc(c.g)}</small></div>`).join("")
+    || `<div class="pal-item"><span style="color:var(--muted)">No matching commands</span></div>`;
+  const el = $("palList").querySelector(".sel");
+  if(el) el.scrollIntoView({block:"nearest"});
+}
+function filterPalette(){
+  const q = $("palInput").value.trim().toLowerCase();
+  palItems = paletteCommands().filter(c => !q || `${c.g} ${c.t} ${c.s || ""}`.toLowerCase().includes(q));
+  palSel = 0; drawPalette();
+}
+function openPalette(){ $("palette").hidden = false; $("palInput").value = ""; filterPalette(); $("palInput").focus(); }
+function closePalette(){ $("palette").hidden = true; }
+function execPalette(i){ const c = palItems[i]; if(!c) return; closePalette(); c.run(); }
+$("paletteBtn").onclick = openPalette;
+$("palInput").addEventListener("input", filterPalette);
+$("palInput").addEventListener("keydown", e => {
+  if(e.key === "ArrowDown"){ e.preventDefault(); palSel = Math.min(palSel + 1, palItems.length - 1); drawPalette(); }
+  else if(e.key === "ArrowUp"){ e.preventDefault(); palSel = Math.max(palSel - 1, 0); drawPalette(); }
+  else if(e.key === "Enter"){ e.preventDefault(); execPalette(palSel); }
+  else if(e.key === "Escape"){ e.preventDefault(); closePalette(); }
+});
+$("palList").addEventListener("click", e => { const it = e.target.closest(".pal-item[data-i]"); if(it) execPalette(+it.dataset.i); });
+$("palette").addEventListener("mousedown", e => { if(e.target === $("palette")) closePalette(); });
+document.addEventListener("keydown", e => {
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); $("palette").hidden ? openPalette() : closePalette(); }
+  else if(e.key === "Escape" && !$("palette").hidden) closePalette();
+});
+
+/* ---- init ---- */
+initGauge();
+renderStageBar(null);
+{ let saved = "gold"; try{ saved = localStorage.getItem("lh-theme") || "gold"; }catch(_){} setTheme(saved, {silent:true}); }
+
+setArea("gulshan"); setScenario("normal"); sliderLabels();
+$("text").value=PRESETS[0][1]; genWorkers();
+$("scoreHist").innerHTML = [18,32,24,48,36,64,42,28].map(v=>`<i style="height:${v}%"></i>`).join("");
+loadMeta();
+scheduleSpineRebuild();
+</script>
+</body>
+</html>

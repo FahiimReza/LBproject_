@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0f766e">
+  <title>LABOR-HUB — কর্মী খুঁজুন</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --brand: #0f766e;
+      --brand-dark: #115e59;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; font-weight: 700; }
+    nav a {
+      color: #ecfdf5;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-left: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.12);
+    }
+    main { max-width: 640px; margin: 0 auto; padding: 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 10px rgba(15,23,42,0.04);
+    }
+    label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.95rem; }
+    textarea, input, select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    :focus-visible { outline: 3px solid #14b8a6; outline-offset: 2px; }
+    .mic-row { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--brand); color: #fff; width: 100%; }
+    .btn-primary:hover:not(:disabled) { background: var(--brand-dark); }
+    .btn-secondary { background: #e2e8f0; color: var(--text); }
+    .btn-mic { background: #0f766e; color: #fff; flex: 1; font-size: 1.05rem; min-height: 56px; }
+    .btn-mic.recording { background: var(--danger); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .grid-2 { grid-template-columns: 1fr; } }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .status-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: #f1f5f9;
+      font-size: 0.95rem;
+      margin-top: 8px;
+    }
+    .worker-pill {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-top: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LABOR-HUB ঢাকা</h1>
+    <nav aria-label="ভূমিকা পরিবর্তন">
+      <a href="/worker">কর্মী</a>
+      <a href="/admin">অ্যাডমিন</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="step1-title">
+      <h2 id="step1-title" style="margin-top:0;font-size:1.15rem">১. কী কাজ দরকার বলুন বা লিখুন</h2>
+
+      <div class="mic-row">
+        <button id="micBtn" type="button" class="btn btn-mic" aria-pressed="false" aria-label="ভয়েসে বলুন">
+          🎤 ভয়েসে বলুন
+        </button>
+        <label class="btn btn-secondary" for="audioFile" style="margin:0;cursor:pointer">
+          অডিও ফাইল
+        </label>
+        <input id="audioFile" type="file" accept="audio/*" class="hidden">
+      </div>
+
+      <label for="jobText">কাজের বিবরণ</label>
+      <textarea id="jobText" rows="3" placeholder="যেমন: বাসায় প্লাম্বার লাগবে, পাইপ লিক করছে"></textarea>
+
+      <div class="grid-2">
+        <div>
+          <label for="areaSelect">এলাকা</label>
+          <select id="areaSelect">
+            <option value="23.792,90.414">গুলশান / বনানী</option>
+            <option value="23.806,90.368">মিরপুর ১০</option>
+            <option value="23.755,90.376">ধানমন্ডি</option>
+            <option value="23.763,90.358">মোহাম্মদপুর</option>
+            <option value="23.875,90.379">উত্তরা</option>
+          </select>
+        </div>
+        <div>
+          <label for="wageInput">মজুরি (টাকা/দিন)</label>
+          <input id="wageInput" type="number" min="100" step="50" value="1300">
+        </div>
+      </div>
+
+      <button id="previewBtn" type="button" class="btn btn-primary">
+        তথ্য যাচাই করুন (পোস্ট করার আগে)
+      </button>
+      <div id="statusMsg" class="status-box hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="confirmCard" class="card hidden" aria-labelledby="step2-title">
+      <h2 id="step2-title" style="margin-top:0;font-size:1.15rem">২. নিশ্চিত করুন ও পোস্ট করুন</h2>
+      <p style="margin:6px 0"><strong>কাজের ধরন:</strong> <span id="cTrade">-</span></p>
+      <p style="margin:6px 0"><strong>ন্যায্য মজুরি সীমা:</strong> <span id="cBand">-</span></p>
+      <p style="margin:6px 0"><strong>নিরাপত্তা যাচাই:</strong> <span id="cGuard" class="badge badge-ok">-</span></p>
+      <p style="margin:6px 0"><strong>কাছাকাছি কর্মী:</strong> <span id="cCount">0</span> জন</p>
+      <div id="cWorkers"></div>
+      <div id="clarifyBox" class="hidden" style="margin-top:12px">
+        <p style="margin:6px 0;font-weight:700;color:var(--warn)">কাজের ধরন স্পষ্ট নয় — নিচ থেকে নির্বাচন করুন:</p>
+        <div id="tradeChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
+          <button type="button" class="btn btn-secondary chip-btn" data-text="ইলেকট্রিশিয়ান লাগবে">ইলেকট্রিক্যাল</button>
+          <button type="button" class="btn btn-secondary chip-btn" data-text="প্লাম্বার লাগবে">প্লাম্বিং</button>
+          <button type="button" class="btn btn-secondary chip-btn" data-text="এসি বা ফ্রিজ মেরামত লাগবে">এসি/ফ্রিজ</button>
+          <button type="button" class="btn btn-secondary chip-btn" data-text="রংমিস্ত্রি লাগবে">রংমিস্ত্রি</button>
+          <button type="button" class="btn btn-secondary chip-btn" data-text="বাসা বদল শিফটিং লাগবে">বাসা বদল</button>
+          <button type="button" class="btn btn-secondary chip-btn" data-text="সাধারণ শ্রমিক হেল্পার লাগবে">সাধারণ কাজ</button>
+        </div>
+      </div>
+      <div style="margin-top:14px">
+        <button id="postBtn" type="button" class="btn btn-primary">
+          নিশ্চিত করে কাজ পোস্ট করুন
+        </button>
+      </div>
+    </section>
+
+    <section id="liveCard" class="card hidden" aria-labelledby="step3-title">
+      <h2 id="step3-title" style="margin-top:0;font-size:1.15rem">৩. লাইভ অবস্থা</h2>
+      <p class="muted" style="margin:4px 0">জব আইডি: <code id="liveJobId">-</code></p>
+      <p style="margin:6px 0"><strong>অবস্থা:</strong> <span id="liveStatus" class="badge badge-warn">-</span></p>
+      <p id="liveWorker" style="margin:6px 0"></p>
+      <button id="refreshBtn" type="button" class="btn btn-secondary" style="margin-top:8px">
+        অবস্থা রিফ্রেশ করুন
+      </button>
+    </section>
+  </main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const TRADE_BN = {
+      plumbing: "প্লাম্বিং (পানি/পাইপ)",
+      electrical: "ইলেকট্রিক্যাল (বিদ্যুৎ)",
+      masonry: "রাজমিস্ত্রি",
+      carpentry: "কাঠমিস্ত্রি",
+      painting: "রংমিস্ত্রি",
+      general_labor: "সাধারণ শ্রমিক",
+      appliance_repair: "যন্ত্রপাতি মেরামত",
+      welding_metalwork: "ওয়েল্ডিং ও গ্রিল",
+      cleaning_sanitation: "ক্লিনিং ও পরিষ্কার",
+      moving_shifting: "বাসা বদল / শিফটিং",
+    };
+
+    const $ = (id) => document.getElementById(id);
+    let lastPayload = null;
+    let activeJobId = null;
+    let pollTimer = null;
+    let mediaRecorder = null;
+    let audioChunks = [];
+
+    function setStatus(msg) {
+      const el = $("statusMsg");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function getArea() {
+      const [lat, lon] = $("areaSelect").value.split(",").map(Number);
+      return { lat, lon };
+    }
+
+    async function transcribeBlob(blob, name) {
+      setStatus("ভয়েস টেক্সটে রূপান্তর হচ্ছে...");
+      const fd = new FormData();
+      fd.append("file", blob, name);
+      try {
+        const res = await fetch("/api/v1/transcribe-audio", { method: "POST", body: fd });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "ASR failed");
+        $("jobText").value = data.transcript || "";
+        setStatus("ভয়েস রূপান্তর সম্পন্ন হয়েছে। যাচাই বাটনে চাপ দিন।");
+      } catch (err) {
+        setStatus("ভয়েস রূপান্তর করা যায়নি: " + err.message);
+      }
+    }
+
+    $("audioFile").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (f) transcribeBlob(f, f.name);
+    });
+
+    $("micBtn").addEventListener("click", async () => {
+      const btn = $("micBtn");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.setAttribute("aria-pressed", "false");
+        btn.classList.remove("recording");
+        btn.textContent = "🎤 ভয়েসে বলুন";
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("এই ব্রাউজারে মাইক সমর্থিত নয় — অডিও ফাইল আপলোড করুন বা লিখুন।");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (ev) => audioChunks.push(ev.data);
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach((t) => t.stop());
+          const blob = new Blob(audioChunks, { type: "audio/webm" });
+          transcribeBlob(blob, "voice.webm");
+        };
+        mediaRecorder.start();
+        btn.setAttribute("aria-pressed", "true");
+        btn.classList.add("recording");
+        btn.textContent = "⏹ রেকর্ড থামান";
+        setStatus("রেকর্ডিং চলছে... বলা শেষ হলে থামান।");
+      } catch (err) {
+        setStatus("মাইক চালু করা যায়নি: " + err.message);
+      }
+    });
+
+    $("previewBtn").addEventListener("click", async () => {
+      const text = $("jobText").value.trim();
+      const wage = Number($("wageInput").value);
+      if (!text) {
+        setStatus("অনুগ্রহ করে কাজের বিবরণ লিখুন বা বলুন।");
+        $("jobText").focus();
+        return;
+      }
+      const { lat, lon } = getArea();
+      lastPayload = { raw_text: text, lat, lon, offered_wage: wage, max_radius_km: 8.0, top_k: 3 };
+
+      const btn = $("previewBtn");
+      btn.disabled = true;
+      setStatus("তথ্য যাচাই করা হচ্ছে...");
+      try {
+        const res = await fetch("/api/v1/match", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lastPayload),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Match failed");
+
+        $("cTrade").textContent = d.needs_clarification
+          ? "স্পষ্ট নয় (অনুগ্রহ করে নিচের অপশন বাছুন)"
+          : `${TRADE_BN[d.predicted_trade] || d.predicted_trade} (${Math.round(d.trade_confidence * 100)}%)`;
+        $("cBand").textContent = `${d.wage_advice.fair_band[0]} – ${d.wage_advice.fair_band[1]} টাকা (${d.wage_advice.verdict})`;
+
+        const g = $("cGuard");
+        g.textContent = d.guardrail.verdict === "legitimate" ? "নিরাপদ" : d.guardrail.verdict === "caution" ? "সতর্কতা" : "উচ্চ ঝুঁকি";
+        g.className = "badge " + (d.guardrail.verdict === "legitimate" ? "badge-ok" : d.guardrail.verdict === "caution" ? "badge-warn" : "badge-danger");
+
+        $("cCount").textContent = String(d.in_radius_count || 0);
+        const listEl = $("cWorkers");
+        listEl.innerHTML = "";
+        if (d.needs_clarification) {
+          $("clarifyBox").classList.remove("hidden");
+          $("postBtn").disabled = true;
+          setStatus("কাজের ধরন স্পষ্ট নয় — দয়া করে নিচের যেকোনো একটি বাটন চাপুন।");
+        } else {
+          $("clarifyBox").classList.add("hidden");
+          $("postBtn").disabled = false;
+          (d.broadcasted_recipients || []).forEach((w) => {
+            const row = document.createElement("div");
+            row.className = "worker-pill";
+            row.textContent = `${w.worker_id} · ${w.distance_km} কিমি · স্কোর ${Math.round(w.compatibility_score * 100)}%`;
+            listEl.appendChild(row);
+          });
+          setStatus("সব ঠিক থাকলে নিচে 'নিশ্চিত করে কাজ পোস্ট করুন' বাটনে চাপ দিন।");
+        }
+
+        $("confirmCard").classList.remove("hidden");
+      } catch (err) {
+        setStatus("যাচাই ব্যর্থ হয়েছে: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function refreshStatus() {
+      if (!activeJobId) return;
+      try {
+        const res = await fetch(`/api/v1/jobs/${encodeURIComponent(activeJobId)}`);
+        if (!res.ok) return;
+        const d = await res.json();
+        $("liveStatus").textContent = d.status;
+        $("liveStatus").className = "badge " + (d.status === "accepted" || d.status === "completed" || d.status === "rated" ? "badge-ok" : "badge-warn");
+        $("liveWorker").textContent = d.assigned_worker_id ? `নির্বাচিত কর্মী: ${d.assigned_worker_id}` : "কর্মীর উত্তর অপেক্ষমান...";
+      } catch (_) {}
+    }
+
+    $("postBtn").addEventListener("click", async () => {
+      if (!lastPayload) return;
+      const btn = $("postBtn");
+      btn.disabled = true;
+      setStatus("কাজ পোস্ট হচ্ছে...");
+      try {
+        const res = await fetch("/api/v1/broadcast_job", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lastPayload),
+        });
+        const d = await res.json();
+        if (!res.ok) throw new Error(d.detail || "Broadcast failed");
+        activeJobId = d.job_id;
+        $("liveJobId").textContent = activeJobId;
+        $("liveCard").classList.remove("hidden");
+        setStatus("কাজ সফলভাবে পোস্ট হয়েছে!");
+        await refreshStatus();
+        if (pollTimer) clearInterval(pollTimer);
+        pollTimer = setInterval(refreshStatus, 5000);
+      } catch (err) {
+        setStatus("পোস্ট ব্যর্থ হয়েছে: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("refreshBtn").addEventListener("click", refreshStatus);
+
+    document.querySelectorAll(".chip-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cur = $("jobText").value.trim();
+        const hint = btn.getAttribute("data-text") || "";
+        $("jobText").value = cur ? `${cur} (${hint})` : hint;
+        $("previewBtn").click();
+      });
+    });
+  </script>
+</body>
+</html>
