@@ -6,6 +6,18 @@ A modular FastAPI backend and split-role web PWA for transcribing Dhaka Bangla/B
 
 ---
 
+## Screenshots
+
+### Mobile PWAs — Employer (Match & Clarification) & Worker (OTP Login)
+| Employer PWA — Clear Job Match (`/`) | Employer PWA — `unclear` Clarification (`/`) | Worker Offer PWA (`/worker`) |
+|---|---|---|
+| ![Employer PWA Match](docs/screenshots/new_employer_pwa_match.png) | ![Employer PWA Clarification](docs/screenshots/new_employer_pwa_clarify.png) | ![Worker Offer PWA](docs/screenshots/new_worker_pwa.png) |
+
+### Admin Telemetry & Explainability Console (`/admin`)
+![Admin Telemetry Console](docs/screenshots/new_admin_console.png)
+
+---
+
 ## Architecture & Repository Layout
 
 ```text
