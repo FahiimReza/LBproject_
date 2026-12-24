@@ -13,6 +13,15 @@ A modular FastAPI backend and split-role web PWA for transcribing Dhaka Bangla/B
 |---|---|---|
 | ![Employer PWA Match](docs/screenshots/new_employer_pwa_match.png) | ![Employer PWA Clarification](docs/screenshots/new_employer_pwa_clarify.png) | ![Worker Offer PWA](docs/screenshots/new_worker_pwa.png) |
 
+### Test Cases — Bangla, English, Banglish, Legit vs. Scam & Wage Warnings
+| Bangla (`bn`) — Legit (`প্লাম্বিং 100%`) | English (`en`) — Legit (`ইলেকট্রিক্যাল 100%`) | Banglish (`rom`) — Legit bKash (`ক্লিনিং 97%`) |
+|---|---|---|
+| ![Bangla Legit Case](docs/screenshots/case_bn_legit.png) | ![English Legit Case](docs/screenshots/case_en_legit.png) | ![Banglish bKash Legit Case](docs/screenshots/case_banglish_bkash_legit.png) |
+
+| Scam / Advance Fee — **`উচ্চ ঝুঁকি`** + Chips | Above-Market Wage (`9000 tk`) — **`উচ্চ ঝুঁকি`** | Below-Market Wage (`300 tk`) — **`উচ্চ ঝুঁকি`** |
+|---|---|---|
+| ![Scam High Risk Case](docs/screenshots/case_scam_high_risk.png) | ![Above Market Wage Case](docs/screenshots/case_wage_above_caution.png) | ![Below Market Wage Case](docs/screenshots/case_wage_below_caution.png) |
+
 ### Admin Telemetry & Explainability Console (`/admin`)
 ![Admin Telemetry Console](docs/screenshots/new_admin_console.png)
 
